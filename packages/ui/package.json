@@ -11,16 +11,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tiptap/markdown": "^3.33.0",
+    "@tiptap/markdown": "^3.35.1",
     "@tiptap/pm": "^3.33.0",
-    "@tiptap/react": "^3.33.0",
-    "@tiptap/starter-kit": "^3.33.0"
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1"
   },
   "peerDependencies": {
     "react": "^19.2.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.3",
     "typescript": "~6.0.2"
   }
 }
