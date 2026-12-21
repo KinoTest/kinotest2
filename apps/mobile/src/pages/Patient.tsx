@@ -28,6 +28,7 @@ import PageTitle from '../components/PageTitle.tsx'
 import { deletePatient, MAX_PATIENT_NOTES, updatePatient, type PatientDetail } from '../lib/patients.ts'
 import { listSessions } from '../lib/sessions.ts'
 import { formatSessionDate, newSessionUrl, sessionUrl } from '../lib/sessionView.ts'
+import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
 import { useLoad, useOnReturn } from '../lib/useLoad.ts'
 import { usePatient } from '../lib/usePatient.ts'
 
@@ -45,6 +46,7 @@ export default function Patient() {
   const [presentToast] = useIonToast()
   const [presentActions] = useIonActionSheet()
   const router = useIonRouter()
+  useLeaveGuard(draft !== null && state.status === 'ready' && draft !== state.value.notes)
 
   const toList = () => router.push('/patients', 'back')
   const fail = (message: string) => void presentToast({ message, duration: 3000, color: 'danger' })

@@ -39,6 +39,7 @@ import {
 } from '../lib/sessionView.ts'
 import { getTherapy, listTherapies, type TherapyDetail } from '../lib/therapies.ts'
 import { crumbsOf, getNode, isCatalog } from '../lib/tree.ts'
+import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
 import { useLoad } from '../lib/useLoad.ts'
 
 type Draft = { id?: string; date: string; notes: string; remedies: ListedRemedy[] }
@@ -142,6 +143,7 @@ function SessionEditor({ patientId, initial, editNotes = false }: { patientId: s
   const keysOf = (m: Map<string, unknown>) => [...m.keys()].sort().join(',')
   const [initialKeys] = useState(() => keysOf(selected))
   const dirty = notes !== initial.notes || keysOf(selected) !== initialKeys
+  useLeaveGuard(dirty && !saving)
   const tooLong = notes.length > MAX_SESSION_NOTES
   const isNew = !initial.id
 
