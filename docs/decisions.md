@@ -92,6 +92,47 @@ Decisións vixentes de deseño e infraestrutura. Actualizar cando cambie algo; o
 1. App do terapeuta: **web (PWA)**. As apps Android/iOS con Capacitor están postergadas (Android chegou a APK de proba contra Staging; ver «App Android (Capacitor)»).
 2. Panel web privado para o propietario da plataforma.
 3. Web pública informativa.
+## Identidade visual
+- Logo: `packages/ui/assets/logo.svg`. É a fonte única e o resto de copias (favicons, cabeceiras) saen desa. O orixinal era de Inkscape: limpáronse os metadatos e quedou un único `path`. Cor: **`#2ca089`**.
+
+## Linguaxe e promesas (web, app e panel)
+Kinotest trata con terapias que o Ministerio de Sanidade avaliou como pseudoterapias (Par Biomagnético, kinesioloxía), e garda datos de saúde. Polo tanto, todo texto que lea un usuario segue estes criterios, e os textos actuais da app e do panel adáptanse a eles.
+- **Véndese o software, non as terapias.** Kinotest é unha ferramenta de organización e consulta para profesionais. Nunca se fala da eficacia das terapias. Bases legais: RD 1907/1996 (publicidade con pretendida finalidade sanitaria), Lei 34/1988 Xeral de Publicidade e Lei 3/1991 de Competencia Desleal.
+- **Finalidade declarada:** a ferramenta non diagnostica nin propón tratamentos. Se o fixese, o software podería considerarse produto sanitario (Regulamento (UE) 2017/745), e o que decide a clasificación é a finalidade que se declara.
+- Palabras que se evitan e as que se usan no seu lugar:
+
+  | Evitar | Usar |
+  |---|---|
+  | curar, sanar, tratar enfermidades, eficaz, resultados | consultar, organizar, rexistrar, ter a man |
+  | diagnóstico, detectar, avaliar a saúde | catálogos de referencia, fichas |
+  | «cientificamente probado», «sen efectos secundarios», «alternativa á medicina» | nada: non falar da eficacia |
+  | paciente, clínico, historia clínica, consulta médica | cliente ou persoa atendida, rexistro de sesións, notas |
+  | testemuños sobre melloras de saúde | testemuños sobre o uso da ferramenta (tempo, orde) |
+- **Promesas técnicas:** só se describen funcións que xa existen. Nada de cifrado en repouso, uso sen conexión ou apps móbiles mentres non estean feitos, e ningún selo de «cumprimento do RGPD».
+- Aviso fixo, no pé da web e na páxina de funcións: «Kinotest é unha ferramenta de xestión e consulta para profesionais. Non realiza diagnósticos, non propón tratamentos e non substitúe a atención sanitaria.» O aviso non arranxa un texto enganoso: o resto da web ten que ser coherente con el.
+- Non se nomean terapias nin métodos concretos que poidan ser marca rexistrada (por exemplo, «Par Biomagnético»): fálase de «catálogos de terapias». Tampouco se publican imaxes dos catálogos sen licenza.
+
+## Web pública (`apps/site`)
+- Estática (Astro), **sen JS de cliente e sen cookies**. Se non hai cookies, abonda unha nota que o diga e non fai falta banner. As fontes alóxanse na propia web (nada de Google Fonts, que envía a IP a Google). Sen analítica; se algún día fai falta, unha sen cookies e aloxada na UE.
+- Contacto por **`mailto:`**, sen formulario. Se algún día hai formulario: información básica de privacidade debaixo e unha casiña sen marcar.
+- Idiomas: **galego e castelán** (i18n de Astro).
+- Estrutura:
+  - Inicio: que é e para quen.
+  - Funcións: só as que xa existen.
+  - Para profesionais: acceso por convite do propietario.
+  - Privacidade e seguridade: feitos verificables. Espera a que se resolva «Datos de saúde» en `docs/todo.md`.
+  - Preguntas frecuentes.
+  - Contacto.
+  - Pé: Aviso legal · Privacidade · Cookies · Condicións de uso · Accesibilidade.
+- Textos legais:
+  - **Aviso legal** (LSSI art. 10): titular, NIF, domicilio, email e, se hai, rexistro mercantil.
+  - **Privacidade** (RGPD arts. 13-14 e LOPDGDD), en dúas partes: (a) quen escribe desde a web; (b) o servizo. No servizo, o terapeuta é **responsable** dos datos dos seus clientes e Kinotest é **encargado do tratamento** (art. 28). Hai que listar os subencargados (Railway, almacenamento de imaxes, email) e as posibles transferencias fóra da UE.
+  - **Cookies** (LSSI art. 22.2).
+  - **Condicións de uso** (Lei 7/1998): servizo só para profesionais, uso responsable, propiedade intelectual dos catálogos, caducidade das asignacións, baixa e exportación de datos.
+  - **Contrato de encargado (DPA)**: dispoñible para que o terapeuta o descargue ou o acepte.
+  - **Condicións de venda**: só cando haxa pagamento na web. Inclúen prezos con IVE e a desistencia, coa excepción do contido dixital (TRLGDCU art. 103.m).
+  - **Accesibilidade** (Lei 11/2023): seguir WCAG 2.1 AA e publicar unha declaración voluntaria, aínda que unha microempresa probablemente queda exenta.
+- Os textos legais escríbense cando estean os datos do titular e a decisión sobre os datos de saúde, e revísaos un profesional antes de publicalos. O repo é público: os datos do titular só aparecen na medida en que a lei obriga a publicalos.
 ## Roles
 - Agora: `owner` e `user`. Permisos en `packages/shared/src/roles.ts`: `owner` ten `content:read`, `content:manage`, `users:manage` e `assignments:manage`; `user` non ten ningún (le o seu contido por `/api/me/therapies` e xestiona os seus pacientes e sesións en `/api/me/patients`, só con `requireAuth`).
 - Tenda de contidos: xestionada polo propietario; no futuro, posible perfil `editor`.

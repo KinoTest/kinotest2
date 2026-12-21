@@ -74,6 +74,21 @@ repo (ver `docs/decisions.md`, «App Android (Capacitor)»).
   compilación (fai falta macOS ou un servizo na nube).
 - [ ] Icona e pantalla de inicio propias da app (agora as de Capacitor por defecto).
 
+## Web pública (`apps/site`) e textos
+Criterios en `docs/decisions.md`: «Linguaxe e promesas» e «Web pública».
+- [ ] Datos do titular para o aviso legal: persoa física autónoma ou sociedade, NIF, domicilio e email de contacto.
+- [ ] Buscar «Kinotest» na OEPM e na EUIPO antes de facer publicidade.
+- [ ] Logo nas interfaces: favicons de `apps/site`, `apps/admin` e `apps/mobile`, cabeceiras e iconas da PWA, todo
+  xerado desde `packages/ui/assets/logo.svg`.
+- [ ] Revisar os textos da app e do panel cos criterios de linguaxe. En particular, «paciente» pasa a «cliente» ou
+  «persoa atendida» na interface. Decidir se tamén cambian os nomes no código e na API ou só os textos.
+- [ ] Estrutura e textos comerciais da web (galego e castelán), sen JS nin cookies e coas fontes aloxadas na propia
+  web.
+- [ ] Textos legais: aviso legal, privacidade (web e servizo, con subencargados e transferencias), cookies,
+  condicións de uso, contrato de encargado (DPA) e declaración de accesibilidade. Despois dos datos do titular e da
+  decisión sobre os datos de saúde; revisión dun profesional antes de publicar.
+- [ ] Avaliación de impacto (EIPD, RGPD art. 35) dos datos de saúde, xunto coa tarefa «Datos de saúde».
+
 ## Staging (Railway)
 - [ ] Decidir subdominios (por exemplo, `staging.kinotest.me`) e configurar DNS.
 - [ ] Engadir `OWNER_EMAILS` en Railway (API) coa lista de propietarios e redesplegar.

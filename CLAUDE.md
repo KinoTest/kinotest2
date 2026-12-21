@@ -13,6 +13,8 @@ terapeutas, que as consultan nunha app onde tamén levan os seus pacientes e ses
     unha decisión relevante, anotala en `docs/decisions.md`.
   - [docs/plan-merca.md](docs/plan-merca.md): plan (borrador) da merca de terapias na app Android. Postergado: hai que refacelo para a web.
   - Os cambios en `docs/` van na mesma PR que o código que os motiva.
+- Todo texto para usuarios (web, app, panel) segue «Linguaxe e promesas» de `docs/decisions.md`: véndese o software,
+  nunca a eficacia das terapias. Logo: `packages/ui/assets/logo.svg`.
 - `backups/` (no `.gitignore`, só en local): Excel e JSON orixinais das terapias, imaxes do Par Biomagnético,
   scripts do xerador de JSON e unha copia da BD SQLite antiga. **Nunca se sube ao repo.**
 
