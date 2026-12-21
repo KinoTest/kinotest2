@@ -4,7 +4,7 @@ TypeScript monorepo (npm workspaces).
 
 | Path | What |
 |---|---|
-| `apps/mobile` | Ionic + React app for therapists: web, and Android via Capacitor (iOS later) |
+| `apps/mobile` | Ionic + React app for therapists, published as a web app (PWA). Android via Capacitor is on hold |
 | `apps/admin` | Ionic + React private control panel (web) |
 | `apps/site` | Public information site (Astro) |
 | `apps/api` | Express + Prisma + PostgreSQL |
@@ -98,7 +98,10 @@ Images are referenced by object key, never by URL.
 The admin panel uploads each image straight to the bucket: the browser converts it to WebP,
 asks the API for a presigned URL (`POST /api/content/images/presign`) and sends a `PUT`.
 
-## Android app (Capacitor)
+## Android app (Capacitor, on hold)
+
+The native apps are postponed: the therapist app ships as a web app for now. The Capacitor project is kept
+frozen in the repo so the work can be picked up again.
 
 `apps/mobile` is wrapped with Capacitor (`apps/mobile/capacitor.config.ts`, app id `me.kinotest.app`); the
 native project lives in `apps/mobile/android` and is committed. Inside the app the web code is served from
