@@ -4,5 +4,5 @@ dist
 .env
 *.tsbuildinfo
 apps/api/generated
-claude_docs/
+backups/
 *.patch
