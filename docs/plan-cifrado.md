@@ -1,0 +1,171 @@
+# Kinotest: plan do cifrado de extremo a extremo de pacientes e sesións
+
+Estado: **borrador**, coas decisións tomadas co propietario entre o 21 e o 28-12-2026. Cando se acepte, as decisións
+pasan a `docs/decisions.md` e as fases a `docs/todo.md`.
+
+## Obxectivo
+Os pacientes e as sesións son datos de saúde (RGPD, art. 9). Cífranse no dispositivo do terapeuta, e a API e a BD só
+gardan datos cifrados. **Só o terapeuta pode abrir os seus datos**: nin o propietario, nin lindæ (que programa e
+mantén a aplicación), nin o hosting. Como a app é unha PWA con lectura offline, o que se garda no dispositivo é o mesmo
+bloque cifrado que garda a API: un só formato, que só se descifra en memoria.
+
+Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de Staging).
+
+## De que protexe e de que non
+- Protexe das fugas da BD e das copias do servidor, de quen accede á BD, e de quen leva unha copia do disco do
+  dispositivo ou das súas copias de seguridade (Time Machine, Historial de ficheiros, etc.).
+- **Non** protexe dun XSS nin dunha extensión maliciosa (corren dentro da app), nin de quen controle o despregue do
+  frontend: un JavaScript manipulado podería ler as chaves. Mitigacións: CSP, SRI, aviso de versión nova no service
+  worker (as versións non cambian soas) e poucas persoas con permiso para despregar.
+- O límite de intentos dun PIN que só aplica a app non protexe dunha copia do disco (o atacante proba sen a app): ver
+  «PIN».
+
+## Decisións xa tomadas
+- **Cifrado de extremo a extremo** de pacientes e sesións. As terapias non se cifran: non son datos persoais e o
+  terapeuta ten licenza para lelas.
+- **Sen copia da chave en poder do propietario** nin de ninguén: se o terapeuta perde todas as súas formas de
+  desbloqueo e a clave de recuperación, os datos **pérdense para sempre, sen remedio**.
+- **A copia dos remedios dunha sesión faina a app** e gárdase cifrada coa sesión. O servidor xa non a valida (409/422):
+  a app comproba contra a terapia descargada que está asignada e que o remedio existe. Unha app manipulada só podería
+  estragar os rexistros do propio terapeuta.
+- **Comprobación periódica da clave de recuperación**, en principio cada **seis meses** (configurable sen tocar código).
+- **Tres preguntas tipo test ao inscribirse** (PIN, correo e clave de recuperación).
+- **Exportar a información da conta** (nunca se fala de «copias de seguridade» nos textos para usuarios), con
+  contrasinal ou, de xeito excepcional, sen cifrar; e **importar**, tamén nunha conta nova.
+- O terapeuta pode **solicitar a cancelación** da súa conta en calquera momento (tamén a antiga, se restaurou noutra).
+
+## Chaves
+- Cada terapeuta ten unha **chave mestra** (`MK`, AES-GCM de 256 bits, WebCrypto, non exportable), xerada no primeiro
+  dispositivo. Cifra cada rexistro (paciente, sesión) con IV propio.
+- A `MK` gárdase **envolta**, unha copia por forma de desbloqueo:
+
+| Forma de desbloqueo | Chave que envolve a `MK` | Onde se garda a copia envolta | Vale nun dispositivo novo |
+|---|---|---|---|
+| Passkey con PRF (WebAuthn) | Saída PRF + HKDF, unha por credencial | Servidor | Si (as passkeys sincronizadas dan a mesma saída) |
+| Frase de paso | Argon2id (`hash-wasm`) | Servidor | Si |
+| Clave de recuperación | Chave aleatoria que se lle mostra ao terapeuta | Servidor | Si, como último recurso |
+| PIN | Argon2id(PIN) + parte do servidor + segredo do dispositivo | Só no dispositivo | Non |
+
+- Cambiar unha forma de desbloqueo só volve envolver a `MK`. **Retirar un dispositivo** de verdade obriga a xerar unha
+  `MK` nova e volver cifrar todo desde o cliente (son textos curtos).
+
+### PIN
+- Comodidade para desbloquear un dispositivo **xa dado de alta**. A chave que envolve a `MK` fórmase co PIN, cunha
+  parte que garda a API e cun segredo que só garda o dispositivo: unha copia do disco non vale sen a parte do servidor,
+  e o servidor non pode forzar o PIN sen o segredo do dispositivo.
+- A API só entrega a súa parte se o PIN é correcto, conta os intentos e bloquea: con iso chega un PIN de 4–6 díxitos.
+  **Precisa conexión para desbloquear.**
+- Ademais, contra quen proba na pantalla: os dous primeiros intentos sen espera, despois 30 s, 1 min, 5 min, 15 min e
+  1 h; borrado dos datos locais tras 10 erros (sen perda: o servidor é a fonte de verdade); o intento cóntase antes de
+  comprobalo e as comprobacións van en serie (Web Locks).
+
+### Desbloqueo e bloqueo
+- Só se pide desbloquear para **pacientes e sesións**: consultar terapias non pide nada.
+- A `MK` desbloqueada vive só en memoria e compártese entre pestanas (`BroadcastChannel`); o bloqueo tamén.
+- Bloqueo por inactividade ou en segundo plano (tempos por decidir, ver «Decisións abertas»).
+- Ao saír, ou cando a sesión caduca (401 na renovación), bórranse os datos locais. O refresh token tamén vai envolto.
+
+## Recuperación
+- **Clave de recuperación obrigatoria** ao configurar o cifrado: móstrase, ofrécese descargala ou imprimila, e
+  pídese escribila de novo para confirmar que se gardou. A app suxire gardala **nun sitio distinto da conta do correo
+  de acceso** (se esa conta cae, caerían o acceso e a clave á vez).
+- Calquera forma de desbloqueo que funcione permite **xerar unha clave nova**: pídese desbloquear xusto antes, a
+  copia envolta coa clave antiga bórrase e envíase un correo de aviso. Se se sospeita que a antiga foi usada, ademais
+  renóvase a `MK`.
+- **Comprobación periódica** (cada seis meses):
+  - faise ao desbloquear, cando toca; a clave compróbase **no dispositivo** (tentando abrir a súa copia envolta) e
+    nunca vai ao servidor, que só garda a data da última comprobación;
+  - pódese adiar dúas veces (unha semana cada vez); despois o aviso queda fixo, pero **nunca se bloquea o acceso**;
+  - se non a ten, xera unha nova (como arriba);
+  - lémbraselle que, sen as súas claves, os datos **perderanse para sempre, sen remedio**, e móstranse as formas de
+    desbloqueo activas, suxerindo engadir unha passkey ou frase de paso se só ten o PIN.
+- O mesmo aviso aparece ao configurar o cifrado e nas condicións de uso.
+
+## Inscrición: tres preguntas
+Ao entrar por primeira vez, na pantalla onde se configura o cifrado. Unha pregunta cada vez, con tres respostas; un
+erro non bloquea: explica o porqué e deixa intentalo de novo. O servidor garda a data e a **versión dos textos** (se
+cambian, pódense pedir de novo; por exemplo, cando haxa máis formas de acceso que o correo). Borrador (revisar con
+«Linguaxe e promesas» de `docs/decisions.md`):
+
+1. **Para que serve o teu PIN?**
+   - Para entrar en Kinotest desde calquera dispositivo.
+   - **Para abrir os datos dos teus pacientes neste dispositivo.** ✔
+   - Para recuperar os datos se perdes a clave de recuperación.
+2. **Como entrarás en Kinotest?**
+   - Co meu nome de usuaria e un contrasinal.
+   - **Cunha ligazón que chega ao meu correo. Se perdo o acceso a ese correo, non poderei entrar.** ✔
+   - Pedíndolle acceso aos responsables de Kinotest.
+3. **Se esqueces o PIN ou perdes o dispositivo e non tes a clave de recuperación, que pasa cos datos dos teus
+   pacientes?**
+   - Kinotest pode restablecelos.
+   - Recupéranse pedindo unha ligazón nova ao correo.
+   - **Pérdense para sempre, sen remedio.** ✔
+
+## Exportar e importar a información da conta
+Faise na app, coa `MK` desbloqueada (o servidor só ten datos cifrados). Cubre tamén «exportar os datos dun terapeuta»
+da tarefa «Datos de saúde» de `docs/todo.md`.
+
+- **Con contrasinal (a opción que se ofrece primeiro):** sempre a **conta completa**. O ficheiro cífrase cunha chave
+  sacada **do contrasinal da exportación** con Argon2id (parámetros altos), non coa `MK`: así ábrese en calquera conta.
+  Como quen teña o ficheiro pode probar contrasinais sen límite, esíxese un contrasinal forte (lonxitude mínima e
+  comprobación de fortaleza).
+- **Sen cifrar (botón «Exportar sen cifrar»):**
+  1. un diálogo lémbralle as súas obrigas como responsable dos datos dos seus pacientes e invítaa a usalo só de
+     xeito excepcional;
+  2. para continuar ten que **escribir unha palabra** que a app escolle cada vez dunha lista curta de sinónimos
+     («exportar», «gardar», «continuar», «entendo»...);
+  3. despois elixe exportar a **conta completa** ou os datos **dunha persoa**.
+
+  O servidor rexistra a data, a versión do texto do diálogo e o alcance (conta ou o `id` do paciente), sen datos de
+  saúde: serve para demostrar a dilixencia.
+- **Formato:** JSON estruturado e pensado tamén para lelo unha persoa: con sangría, claves con nomes claros, datas
+  lexibles e as notas en Markdown tal cal. Leva `formatVersion` e os `id` de orixe. O ficheiro con contrasinal leva o
+  mesmo JSON cifrado, cunha cabeceira cos parámetros de Argon2id.
+- **Importar:**
+  - admite os dous formatos (con contrasinal e sen cifrar);
+  - **engade** os datos aos que xa hai; se se importa de novo o mesmo ficheiro, recoñece o xa importado polos `id`
+    de orixe e non duplica;
+  - se a conta xa ten datos, **antes obriga a facer unha exportación** (con contrasinal) do que hai;
+  - funciona nunha **conta nova**, para cando o terapeuta perde o acceso á súa. As sesións lense completas sen as
+    terapias (os remedios son copias); as asignacións non se importan, dependen do propietario.
+
+## Identificadores de acceso
+O correo (ou un teléfono no futuro) só serve para entrar; os datos ábrense coa `MK`. Por iso cambiar o correo, engadir
+outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
+- táboa propia de identificadores (`UserIdentifier`: tipo, valor, verificación, principal) en vez de `User.email`, e
+  revisar o que hoxe busca polo correo (`OWNER_EMAILS`, convites e asignacións, login);
+- para cambiar ou engadir un identificador hai que **ter a `MK` desbloqueada** (a app asina un desafío cunha chave
+  derivada dela), avísase ao enderezo antigo e confírmase o novo;
+- se o terapeuta perde todos os seus correos, o propietario pode cambiarllo a man: dálle acceso, pero os datos seguen
+  precisando as súas chaves.
+
+## Consecuencias na API e na app
+- `Patient` e `TherapySession` gardan bloques cifrados (`ciphertext`, `iv`, `version`) e os metadatos en claro
+  imprescindibles (`id`, `therapistId`, datas por decidir). Novo modelo `KeyWrap` (tipo, `credentialId`, parámetros
+  de Argon2id, copia envolta) e a parte do servidor do PIN cos seus intentos.
+- Pasan á app: a orde dos pacientes por nome, o comezo das notas (`notesPreview`), os contadores, a busca (xa é local)
+  e a copia dos remedios.
+- Conflitos: cada rexistro leva `version`; se non coincide, a API responde 409 e a app resolve.
+- Datos de exportación e preguntas: o servidor garda datas e versións dos textos, nunca contido.
+
+## Fases e estimación
+1. Núcleo criptográfico, formatos e tests (1 semana).
+2. Frase de paso (con esperas e borrado), clave de recuperación, comprobación periódica e tres preguntas (1 semana).
+3. API: bloques cifrados, `KeyWrap`, versións e 409 (4–5 días).
+4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas).
+5. Exportar e importar (4–5 días).
+6. Passkey con PRF (3–4 días).
+7. PIN coa parte do servidor e o segredo do dispositivo (3–4 días).
+8. Sincronización offline de pacientes e sesións (PWA, 1 semana).
+9. Revisión externa da criptografía antes de lanzar.
+
+Total aproximado: 7–9 semanas, sen a revisión externa.
+
+## Decisións abertas
+1. **Metadatos en claro:** aceptar as datas das sesións (para ordenar e paxinar) e o número de rexistros?
+2. **Bloqueo:** tempos de inactividade (proposta: 15 min no móbil, 5 no escritorio).
+3. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
+4. **PIN:** ofrecelo e de que tipo (co límite no servidor, que precisa conexión, ou só local, que só protexe ante
+   quen proba na pantalla).
+5. **Varios identificadores** (segundo correo, teléfono): cando.
+6. **Palabra de confirmación:** confirmar que a app escolle unha ao chou da lista cada vez, e a lista definitiva.
