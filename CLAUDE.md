@@ -12,6 +12,8 @@ terapeutas, que as consultan nunha app onde tamén levan os seus pacientes e ses
   - [docs/todo.md](docs/todo.md): só o que está **pendente**. Ao rematar unha tarefa, borrala de aí e, se deixa
     unha decisión relevante, anotala en `docs/decisions.md`.
   - [docs/plan-merca.md](docs/plan-merca.md): plan (borrador) da merca de terapias na app Android. Postergado: hai que refacelo para a web.
+  - [docs/plan-cifrado.md](docs/plan-cifrado.md): plan (borrador) do cifrado de extremo a extremo de pacientes e
+    sesións, coa exportación e a importación.
   - Os cambios en `docs/` van na mesma PR que o código que os motiva.
 - `backups/` (no `.gitignore`, só en local): Excel e JSON orixinais das terapias, imaxes do Par Biomagnético,
   scripts do xerador de JSON e unha copia da BD SQLite antiga. **Nunca se sube ao repo.**

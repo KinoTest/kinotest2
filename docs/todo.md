@@ -29,8 +29,11 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
   se fai á man (Adminer).
 
 ## App do terapeuta (`apps/mobile`)
-- [ ] Datos de saúde (pacientes e sesións): decidir a base legal e o consentimento (RGPD, art. 9), cifrado en
-  repouso, copias de seguridade, e exportar e borrar todos os datos dun terapeuta. Antes de ter usuarios reais.
+- [ ] Datos de saúde (pacientes e sesións): decidir a base legal e o consentimento (RGPD, art. 9), copias de
+  seguridade da BD e borrar todos os datos dun terapeuta. O cifrado e a exportación van no plan de cifrado (abaixo).
+  Antes de ter usuarios reais.
+- [ ] Contrato de encargo do tratamento (RGPD, art. 28) entre o propietario e cada terapeuta, nas condicións de uso, e
+  avaliación de impacto (EIPD, art. 35). Consultar cun avogado ou DPD. Antes de ter usuarios reais.
 - [ ] Sesións: poder cambiar a data dunha sesión desde a app (a API xa o admite con `PATCH` de `date`).
 - [ ] Botón atrás do navegador (e xesto de volver) cun borrador sen gardar no editor de sesión ou nas notas do
   paciente: sae da páxina sen preguntar e pérdese o borrador. Recargar e pechar xa preguntan (`useLeaveGuard`).
@@ -56,9 +59,16 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
 - [ ] Imaxes offline: `GET` e a orixe da app no CORS dos buckets, `crossOrigin="anonymous"` en
   `apps/mobile/src/components/ImageStrip.tsx` (sen CORS a resposta é opaca e Chrome cóntaa como ~7 MB da cota),
   CacheFirst (as claves levan o hash) e `Cache-Control: immutable` en R2.
-- [ ] Decidir co cliente se pacientes e sesións se poden ler sen conexión (datos de saúde nun dispositivo que pode ser
-  compartido; ver «Datos de saúde»). Editar sen conexión desaconséllase polo de agora: a copia dos remedios faina o
-  servidor (409/422); como moito, gardar o borrador en local.
+- [ ] Pacientes e sesións sen conexión: só co cifrado de extremo a extremo (fase 8 de `docs/plan-cifrado.md`).
+  Editar sen conexión, como moito gardando o borrador en local, ata decidir como se resolven os conflitos.
+
+## Cifrado de extremo a extremo de pacientes e sesións
+Plan en `docs/plan-cifrado.md` (borrador). Cando se acepte, as decisións pasan a `docs/decisions.md` e as fases a
+esta sección.
+- [ ] Pechar as decisións abertas do plan (tempos de bloqueo, «lembrar neste dispositivo», varios identificadores e
+  palabra de confirmación).
+- [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves pérdense para sempre, sen remedio;
+  e as súas obrigas ao exportar sen cifrar.
 
 ## Postergado: apps Android e iOS (Capacitor)
 Decisión do cliente (21-12-2026): as apps móbiles quedan para cando se avalíe a demanda. O código queda conxelado no
