@@ -34,8 +34,6 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
   Antes de ter usuarios reais.
 - [ ] Contrato de encargo do tratamento (RGPD, art. 28) entre o propietario e cada terapeuta, nas condicións de uso, e
   avaliación de impacto (EIPD, art. 35). Consultar cun avogado ou DPD. Antes de ter usuarios reais.
-- [ ] API: `Cache-Control: no-store` nas respostas de `/api/me`, `/api/auth`, `/api/users` e `/api/assignments`
-  (agora non hai cabeceira e os navegadores poden gardar en disco, en claro, as respostas con datos de pacientes).
 - [ ] Sesións: poder cambiar a data dunha sesión desde a app (a API xa o admite con `PATCH` de `date`).
 - [ ] Botón atrás do navegador (e xesto de volver) cun borrador sen gardar no editor de sesión ou nas notas do
   paciente: sae da páxina sen preguntar e pérdese o borrador. Recargar e pechar xa preguntan (`useLeaveGuard`).
