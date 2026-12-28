@@ -33,6 +33,8 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - **Exportar a información da conta** (nunca se fala de «copias de seguridade» nos textos para usuarios), con
   contrasinal ou, de xeito excepcional, sen cifrar; e **importar**, tamén nunha conta nova.
 - O terapeuta pode **solicitar a cancelación** da súa conta en calquera momento (tamén a antiga, se restaurou noutra).
+- **A data das sesións vai en claro** (só a data, sen notas nin remedios): o servidor segue ordenando e paxinando.
+- **PIN co límite de intentos no servidor** (precisa conexión para desbloquear; sen conexión, passkey ou frase de paso).
 
 ## Chaves
 - Cada terapeuta ten unha **chave mestra** (`MK`, AES-GCM de 256 bits, WebCrypto, non exportable), xerada no primeiro
@@ -141,7 +143,7 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 
 ## Consecuencias na API e na app
 - `Patient` e `TherapySession` gardan bloques cifrados (`ciphertext`, `iv`, `version`) e os metadatos en claro
-  imprescindibles (`id`, `therapistId`, datas por decidir). Novo modelo `KeyWrap` (tipo, `credentialId`, parámetros
+  imprescindibles (`id`, `therapistId`, `patientId` e a data da sesión). Novo modelo `KeyWrap` (tipo, `credentialId`, parámetros
   de Argon2id, copia envolta) e a parte do servidor do PIN cos seus intentos.
 - Pasan á app: a orde dos pacientes por nome, o comezo das notas (`notesPreview`), os contadores, a busca (xa é local)
   e a copia dos remedios.
@@ -162,10 +164,7 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 Total aproximado: 7–9 semanas, sen a revisión externa.
 
 ## Decisións abertas
-1. **Metadatos en claro:** aceptar as datas das sesións (para ordenar e paxinar) e o número de rexistros?
-2. **Bloqueo:** tempos de inactividade (proposta: 15 min no móbil, 5 no escritorio).
-3. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
-4. **PIN:** ofrecelo e de que tipo (co límite no servidor, que precisa conexión, ou só local, que só protexe ante
-   quen proba na pantalla).
-5. **Varios identificadores** (segundo correo, teléfono): cando.
-6. **Palabra de confirmación:** confirmar que a app escolle unha ao chou da lista cada vez, e a lista definitiva.
+1. **Bloqueo:** tempos de inactividade (proposta: 15 min no móbil, 5 no escritorio).
+2. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
+3. **Varios identificadores** (segundo correo, teléfono): cando.
+4. **Palabra de confirmación:** confirmar que a app escolle unha ao chou da lista cada vez, e a lista definitiva.

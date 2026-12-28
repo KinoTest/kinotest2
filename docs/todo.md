@@ -67,8 +67,8 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
 ## Cifrado de extremo a extremo de pacientes e sesións
 Plan en `docs/plan-cifrado.md` (borrador). Cando se acepte, as decisións pasan a `docs/decisions.md` e as fases a
 esta sección.
-- [ ] Pechar as decisións abertas do plan (metadatos en claro, tempos de bloqueo, «lembrar neste dispositivo», PIN,
-  varios identificadores e palabra de confirmación).
+- [ ] Pechar as decisións abertas do plan (tempos de bloqueo, «lembrar neste dispositivo», varios identificadores e
+  palabra de confirmación).
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves pérdense para sempre, sen remedio;
   e as súas obrigas ao exportar sen cifrar.
 
