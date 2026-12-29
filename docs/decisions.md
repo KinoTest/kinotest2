@@ -18,6 +18,7 @@ Decisións vixentes de deseño e infraestrutura. Actualizar cando cambie algo; o
 - **Portos/adaptadores só onde haxa dependencia externa real** (BD, pagamentos, correo). Prisma non se envolve en todas partes: só nun repositorio onde a lóxica o xustifique (autenticación, tenda de contidos).
 - Os esquemas **Zod de `packages/shared`** son o contrato común entre frontend e backend.
 - Se se substitúe Express ou Prisma, o aillamento por portos limita o cambio a routes ou repositorios.
+- Todas as respostas baixo `/api` levan **`Cache-Control: no-store`** (`apps/api/src/app.ts`), tamén os erros: levan datos persoais e de saúde e o navegador non debe gardalos en disco. `/health` queda fóra.
 - Revisar e pasar a Clean só se a complexidade do dominio o pide.
 ## Autenticación (`apps/api/src/auth/`)
 - **Sen contrasinais: enlace máxico por email.** Rexistro **aberto**: o usuario créase ao verificar o enlace (non ao pedilo).
