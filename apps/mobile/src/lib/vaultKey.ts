@@ -39,6 +39,12 @@ export function lockVault(): void {
 
 export const getMasterKey = (): MasterKey | null => key
 
+/** For reading and writing records: the pages that do it are only mounted while unlocked (VaultPage). */
+export function requireMasterKey(): MasterKey {
+  if (!key) throw new Error('Os datos están bloqueados')
+  return key
+}
+
 export const useMasterKey = (): MasterKey | null =>
   useSyncExternalStore(
     (cb) => {

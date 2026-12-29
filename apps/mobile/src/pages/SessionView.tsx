@@ -7,7 +7,6 @@ import {
   IonFabButton,
   IonHeader,
   IonIcon,
-  IonPage,
   IonSpinner,
   IonToolbar,
   useIonAlert,
@@ -18,6 +17,7 @@ import { trashOutline } from 'ionicons/icons'
 import { useParams } from 'react-router-dom'
 import MarkdownView from '../components/MarkdownView.tsx'
 import PageTitle from '../components/PageTitle.tsx'
+import VaultPage from '../components/VaultPage.tsx'
 import SessionRemedyList from '../components/SessionRemedyList.tsx'
 import { patientUrl } from '../lib/patientList.ts'
 import { deleteSession, getSession } from '../lib/sessions.ts'
@@ -26,6 +26,14 @@ import { useLoad, useOnReturn } from '../lib/useLoad.ts'
 
 /** A past session: its date, notes and the remedies chosen (tap one to see its sheet). */
 export default function SessionView() {
+  return (
+    <VaultPage>
+      <SessionViewContent />
+    </VaultPage>
+  )
+}
+
+function SessionViewContent() {
   const { patientId = '', sessionId = '' } = useParams()
   const [state, reload] = useLoad(patientId && sessionId ? `${patientId}/${sessionId}` : '', () =>
     getSession(patientId, sessionId),
@@ -102,7 +110,7 @@ export default function SessionView() {
   }
 
   return (
-    <IonPage>
+    <>
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
@@ -128,6 +136,6 @@ export default function SessionView() {
           </IonFab>
         )}
       </IonContent>
-    </IonPage>
+    </>
   )
 }

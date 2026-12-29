@@ -9,7 +9,6 @@ import {
   IonItem,
   IonLabel,
   IonList,
-  IonPage,
   IonRefresher,
   IonRefresherContent,
   IonSearchbar,
@@ -18,19 +17,28 @@ import {
   useIonAlert,
   useIonRouter,
   useIonToast,
-  useIonViewWillEnter,
 } from '@ionic/react'
 import { add, lockClosedOutline } from 'ionicons/icons'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import PageTitle from '../components/PageTitle.tsx'
+import VaultPage from '../components/VaultPage.tsx'
 import { alertTitleIcon } from '../lib/titleIcons.ts'
 import { lockVault } from '../lib/vaultKey.ts'
 import { filterPatients, patientUrl } from '../lib/patientList.ts'
+import { useOnReturn } from '../lib/useLoad.ts'
 import { createPatient, listPatients, type PatientSummary } from '../lib/patients.ts'
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; items: PatientSummary[] }
 
 export default function Patients() {
+  return (
+    <VaultPage>
+      <PatientsContent />
+    </VaultPage>
+  )
+}
+
+function PatientsContent() {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [query, setQuery] = useState('')
   const [presentAlert] = useIonAlert()
@@ -46,10 +54,11 @@ export default function Patients() {
     }
   }, [])
 
-  // Also on coming back from a patient: the name may have changed, or the patient been deleted.
-  useIonViewWillEnter(() => {
+  useEffect(() => {
     void load()
   }, [load])
+  // Coming back from a patient: the name may have changed, or the patient been deleted.
+  useOnReturn(() => void load())
 
   const create = async (name: string) => {
     try {
@@ -88,7 +97,7 @@ export default function Patients() {
   const shown = useMemo(() => (state.status === 'ready' ? filterPatients(state.items, query) : []), [state, query])
 
   return (
-    <IonPage>
+    <>
       <IonHeader>
         <IonToolbar>
           <PageTitle kind="patient">Os meus pacientes</PageTitle>
@@ -164,6 +173,6 @@ export default function Patients() {
           </IonFab>
         )}
       </IonContent>
-    </IonPage>
+    </>
   )
 }

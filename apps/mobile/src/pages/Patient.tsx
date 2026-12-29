@@ -10,7 +10,6 @@ import {
   IonItem,
   IonLabel,
   IonList,
-  IonPage,
   IonSpinner,
   IonText,
   IonToolbar,
@@ -22,15 +21,20 @@ import {
 import { MarkdownEditor } from '@kinotest/ui'
 import { add, ellipsisVertical } from 'ionicons/icons'
 import { useState, type ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
 import MarkdownView from '../components/MarkdownView.tsx'
 import PageTitle from '../components/PageTitle.tsx'
-import { deletePatient, MAX_PATIENT_NOTES, updatePatient, type PatientDetail } from '../lib/patients.ts'
+import VaultPage from '../components/VaultPage.tsx'
+import { readDraft, useKeepDraft } from '../lib/drafts.ts'
+import { deletePatient, getPatient, MAX_PATIENT_NOTES, updatePatient, type PatientDetail } from '../lib/patients.ts'
+import { ConflictError, RecordError } from '../lib/records.ts'
 import { listSessions } from '../lib/sessions.ts'
 import { formatSessionDate, newSessionUrl, sessionUrl } from '../lib/sessionView.ts'
 import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
 import { useLoad, useOnReturn } from '../lib/useLoad.ts'
-import { usePatient } from '../lib/usePatient.ts'
+import { useStickyParams } from '../lib/useStickyParams.ts'
+
+/** The notes being edited and the patient they were opened from (to notice changes made on another device). */
+type NotesDraft = { patient: PatientDetail; notes: string }
 
 /**
  * One patient: the notes (free Markdown), shown read-only until tapped, and the sessions, newest first.
@@ -38,15 +42,33 @@ import { usePatient } from '../lib/usePatient.ts'
  * lost by leaving the page.
  */
 export default function Patient() {
-  const { id = '' } = useParams()
-  const [state, reload, setPatient] = usePatient(id)
+  return (
+    <VaultPage>
+      <PatientContent />
+    </VaultPage>
+  )
+}
+
+function PatientContent() {
+  const { id = '' } = useStickyParams()
   const [draft, setDraft] = useState<string | null>(null) // null = not editing
+  const [state, reload, setPatient] = useLoad<PatientDetail>(id, async () => {
+    const kept = await readDraft<NotesDraft>(`patient/${id}`)
+    if (!kept) return getPatient(id)
+    setDraft(kept.notes)
+    return kept.patient
+  })
   const [saving, setSaving] = useState(false)
   const [presentAlert] = useIonAlert()
   const [presentToast] = useIonToast()
   const [presentActions] = useIonActionSheet()
   const router = useIonRouter()
-  useLeaveGuard(draft !== null && state.status === 'ready' && draft !== state.value.notes)
+  const dirty = draft !== null && state.status === 'ready' && draft !== state.value.notes
+  useLeaveGuard(dirty)
+  useKeepDraft(
+    `patient/${id}`,
+    state.status !== 'ready' ? undefined : dirty ? ({ patient: state.value, notes: draft } satisfies NotesDraft) : null,
+  )
 
   const toList = () => router.push('/patients', 'back')
   const fail = (message: string) => void presentToast({ message, duration: 3000, color: 'danger' })
@@ -54,19 +76,32 @@ export default function Patient() {
   const save = async (patient: PatientDetail, patch: { name?: string; notes?: string }) => {
     setSaving(true)
     try {
-      setPatient(await updatePatient(patient.id, patch))
-      return true
-    } catch {
-      fail('Non se puideron gardar os cambios.')
-      return false
+      setPatient(await updatePatient(patient, patch))
+      setDraft((d) => (patch.notes !== undefined && d === patch.notes ? null : d))
+    } catch (err) {
+      if (err instanceof ConflictError) askOverwrite(err.current as PatientDetail, patch)
+      else fail(err instanceof RecordError ? err.message : 'Non se puideron gardar os cambios.')
     } finally {
       setSaving(false)
     }
   }
 
+  // The same field changed on another device: nothing is lost without asking.
+  const askOverwrite = (current: PatientDetail, patch: { name?: string; notes?: string }) =>
+    void presentAlert({
+      header: patch.notes === undefined ? 'O nome cambiou' : 'As notas cambiaron',
+      message:
+        'Cambiáronse noutro dispositivo mentres as editabas aquí. Se gardas a túa versión, pérdese a outra.',
+      buttons: [
+        { text: patch.notes === undefined ? 'Cancelar' : 'Seguir editando', role: 'cancel' },
+        { text: 'Gardar a miña', role: 'destructive', handler: () => void save(current, patch) },
+      ],
+    })
+
   const saveNotes = async (patient: PatientDetail) => {
     if (draft === null) return
-    if (draft === patient.notes || (await save(patient, { notes: draft }))) setDraft(null)
+    if (draft === patient.notes) setDraft(null)
+    else await save(patient, { notes: draft })
   }
 
   const cancelEdit = (patient: PatientDetail) => {
@@ -180,7 +215,7 @@ export default function Patient() {
   }
 
   return (
-    <IonPage>
+    <>
       <IonHeader>
         <IonToolbar>
           {patient && draft !== null ? (
@@ -224,7 +259,7 @@ export default function Patient() {
           </IonFab>
         )}
       </IonContent>
-    </IonPage>
+    </>
   )
 }
 

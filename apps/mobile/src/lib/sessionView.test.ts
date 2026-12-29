@@ -1,5 +1,7 @@
+import { notesPreview } from '@kinotest/shared'
 import { describe, expect, it } from 'vitest'
 import {
+  copyRemedy,
   countSelectedUnder,
   formatSessionDate,
   remedyTrail,
@@ -67,4 +69,34 @@ describe('sortForDisplay', () => {
 it('remedyTrail and urls', () => {
   expect(remedyTrail({ therapyTitle: 'T', trail: ['A', 'B'] })).toBe('T › A › B')
   expect(sessionRemedyUrl('p', 's', 2)).toBe('/patients/p/sessions/s/remedies/2')
+})
+
+describe('copyRemedy', () => {
+  const remedy = { type: 'remedy' as const, name: 'R', description: 'd', images: ['a/b.webp'] }
+  const data = {
+    type: 'catalog' as const,
+    name: 'T',
+    contents: [{ type: 'catalog' as const, name: 'A', contents: [remedy] }],
+  }
+  it('copies the whole remedy with the categories above it', () => {
+    expect(copyRemedy({ id: 't', title: 'Terapia', data }, [0, 0])).toEqual({
+      contentItemId: 't',
+      therapyTitle: 'Terapia',
+      path: [0, 0],
+      trail: ['A'],
+      remedy,
+    })
+  })
+  it('is null for a category or a place that does not exist', () => {
+    expect(copyRemedy({ id: 't', title: 'T', data }, [0])).toBeNull()
+    expect(copyRemedy({ id: 't', title: 'T', data }, [0, 5])).toBeNull()
+  })
+})
+
+describe('notesPreview', () => {
+  it('drops Markdown markers, joins lines and cuts long text', () => {
+    expect(notesPreview('# Título\n\n* uno\n* [dous](https://x.y)\n\n> cita _aquí_')).toBe('Título uno dous cita aquí')
+    expect(notesPreview('a'.repeat(200), 10)).toBe(`${'a'.repeat(10)}…`)
+    expect(notesPreview('   ')).toBe('')
+  })
 })
