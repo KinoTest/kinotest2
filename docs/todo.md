@@ -136,6 +136,13 @@ Plan en `docs/plan-merca.md` (borrador baseado en Google Play Billing). Cando se
 - [ ] Fase 7: probas de punta a punta con probadores con licenza.
 - [ ] Fase 8: legal e ficha de Play (condicións de venda e uso: ver «Production e lanzamento»).
 
+## Dependencias
+- [ ] Migrar a **Prisma 8** (agora 7.10.1). Prisma 8 xa non xera cliente: `prisma generate` desaparece e substitúeo
+  `prisma contract emit` (escribe `contract.json` e `contract.d.ts`, que le o ORM). Revisar as notas de migración e
+  cambiar `apps/api/package.json` (`build`, `typecheck`, `db:generate`), o paso `prisma generate` de
+  `.github/workflows/ci.yml`, o build de Railway e os repositorios da API. Arranxa tamén a alerta de `mysql2`
+  (Prisma 7.10.1 fixa a 3.24.4; só a usa a CLI con MySQL). A PR de Dependabot que o intentou (#54) fallaba no CI.
+
 ## Ideas e mellora continua
 - [ ] Cookie `httpOnly` para a sesión do panel (CORS con credenciais e dominio da cookie).
 - [ ] Perfil `editor` para a tenda de contidos.
