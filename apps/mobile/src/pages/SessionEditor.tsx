@@ -8,7 +8,6 @@ import {
   IonItem,
   IonLabel,
   IonList,
-  IonPage,
   IonSpinner,
   IonText,
   IonToolbar,
@@ -17,32 +16,44 @@ import {
   useIonToast,
 } from '@ionic/react'
 import { MarkdownEditor } from '@kinotest/ui'
-import { MAX_SESSION_NOTES, type Catalog } from '@kinotest/shared'
+import { MAX_SESSION_NOTES, MAX_SESSION_REMEDIES, type Catalog, type SessionRemedy } from '@kinotest/shared'
 import { arrowBack } from 'ionicons/icons'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import MarkdownView from '../components/MarkdownView.tsx'
 import PageTitle from '../components/PageTitle.tsx'
 import SelectCatalogView from '../components/SelectCatalogView.tsx'
+import VaultPage from '../components/VaultPage.tsx'
+import { dropDraft, readDraft, useKeepDraft } from '../lib/drafts.ts'
 import { patientUrl } from '../lib/patientList.ts'
-import { ApiError } from '../lib/session.ts'
-import { createSession, getSession, updateSession } from '../lib/sessions.ts'
+import { ConflictError, RecordError } from '../lib/records.ts'
+import { createSession, getSession, updateSession, type SessionDetail } from '../lib/sessions.ts'
 import {
+  copyRemedy,
   countSelectedUnder,
   formatSessionDate,
   placeKey,
   remedyKey,
   sessionUrl,
   todayIso,
-  toRef,
-  type ListedRemedy,
 } from '../lib/sessionView.ts'
 import { getTherapy, listTherapies, type TherapyDetail } from '../lib/therapies.ts'
 import { crumbsOf, getNode, isCatalog } from '../lib/tree.ts'
 import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
 import { useLoad } from '../lib/useLoad.ts'
+import { useStickyParams } from '../lib/useStickyParams.ts'
 
-type Draft = { id?: string; date: string; notes: string; remedies: ListedRemedy[] }
+/**
+ * What the editor starts from. `base` is the stored session the changes are made over (null = a new one); it differs
+ * from the rest when a draft comes back after the data was locked.
+ */
+type Draft = { base: SessionDetail | null; date: string; notes: string; remedies: SessionRemedy[] }
+
+const listed = (r: SessionRemedy) => ({ ...r, name: r.remedy.name })
+const selectionOf = (remedies: SessionRemedy[]) => new Map(remedies.map((r) => [remedyKey(r), listed(r)]))
+/** Which remedies are chosen, in no particular order. */
+const fingerprint = (m: ReturnType<typeof selectionOf>) =>
+  JSON.stringify([...m].map(([key, r]) => [key, r.name]).sort(([a], [b]) => (a < b ? -1 : 1)))
 
 /**
  * /patients/:patientId/sessions/new and /patients/:patientId/sessions/:sessionId/edit
@@ -53,37 +64,34 @@ type Draft = { id?: string; date: string; notes: string; remedies: ListedRemedy[
  */
 export default function SessionEditorPage() {
   return (
-    <IonPage>
+    <VaultPage>
       <SessionEditorRoute />
-    </IonPage>
+    </VaultPage>
   )
 }
 
 function SessionEditorRoute() {
-  const { patientId = '', sessionId = '' } = useParams()
+  const { patientId = '', sessionId = '' } = useStickyParams()
   const [params] = useSearchParams()
-  const [state, reload] = useLoad(sessionId ? `${patientId}/${sessionId}` : '', () => getSession(patientId, sessionId))
+  const id = patientId && `${patientId}/${sessionId || 'new'}`
+  const [state, reload] = useLoad<Draft>(id, async () => {
+    const kept = await readDraft<Draft>(id)
+    if (kept) return kept
+    if (!sessionId) return { base: null, date: todayIso(), notes: '', remedies: [] }
+    const base = await getSession(patientId, sessionId)
+    return { base, date: base.date, notes: base.notes, remedies: base.remedies }
+  })
 
-  if (!sessionId) {
-    return <SessionEditor key="new" patientId={patientId} initial={{ date: todayIso(), notes: '', remedies: [] }} />
-  }
   if (state.status === 'ready') {
-    const s = state.value
-    const remedies = s.remedies.map((r) => ({ ...r, name: r.remedy.name }))
     return (
-      <SessionEditor
-        key={s.id}
-        patientId={patientId}
-        initial={{ id: s.id, date: s.date, notes: s.notes, remedies }}
-        editNotes={params.has('notes')}
-      />
+      <SessionEditor key={id} draftId={id} patientId={patientId} initial={state.value} editNotes={params.has('notes')} />
     )
   }
   return (
     <>
       <IonHeader>
         <IonToolbar>
-          <PageTitle kind="session">Editar sesión</PageTitle>
+          <PageTitle kind="session">{sessionId ? 'Editar sesión' : 'Nova sesión'}</PageTitle>
         </IonToolbar>
       </IonHeader>
       <IonContent>
@@ -113,7 +121,18 @@ type Place = { therapyId: string; path: number[] }
  * Browsing a therapy stays inside this page (not in the address), so the draft lives as long as the page;
  * the arrow in the header and the device's back button go up one level. The visited categories always start empty.
  */
-function SessionEditor({ patientId, initial, editNotes = false }: { patientId: string; initial: Draft; editNotes?: boolean }) {
+function SessionEditor({
+  draftId,
+  patientId,
+  initial,
+  editNotes = false,
+}: {
+  draftId: string
+  patientId: string
+  initial: Draft
+  editNotes?: boolean
+}) {
+  const { base } = initial
   const router = useIonRouter()
   const [presentAlert] = useIonAlert()
   const [presentToast] = useIonToast()
@@ -121,7 +140,7 @@ function SessionEditor({ patientId, initial, editNotes = false }: { patientId: s
 
   const [notes, setNotes] = useState(initial.notes)
   const [editingNotes, setEditingNotes] = useState(editNotes)
-  const [selected, setSelected] = useState(() => new Map(initial.remedies.map((r) => [remedyKey(r), r])))
+  const [selected, setSelected] = useState(() => selectionOf(initial.remedies))
   const [visited, setVisited] = useState<ReadonlySet<string>>(new Set())
   const [place, setPlace] = useState<Place | null>(null)
   const [saving, setSaving] = useState(false)
@@ -140,12 +159,16 @@ function SessionEditor({ patientId, initial, editNotes = false }: { patientId: s
   }
   const [therapy, reloadTherapy] = useLoad(place?.therapyId ?? '', () => loadDoc(place?.therapyId ?? ''))
 
-  const keysOf = (m: Map<string, unknown>) => [...m.keys()].sort().join(',')
-  const [initialKeys] = useState(() => keysOf(selected))
-  const dirty = notes !== initial.notes || keysOf(selected) !== initialKeys
+  const [baseSelection] = useState(() => fingerprint(selectionOf(base?.remedies ?? [])))
+  const notesChanged = notes !== (base?.notes ?? '')
+  const remediesChanged = fingerprint(selected) !== baseSelection
+  const dirty = notesChanged || remediesChanged
   useLeaveGuard(dirty && !saving)
   const tooLong = notes.length > MAX_SESSION_NOTES
-  const isNew = !initial.id
+  const isNew = !base
+  // `name` is only for the lists of this page.
+  const chosen = (): SessionRemedy[] => [...selected.values()].map(({ name: _name, ...r }) => r)
+  useKeepDraft(draftId, dirty ? ({ base, date: initial.date, notes, remedies: chosen() } satisfies Draft) : null)
 
   const go = useCallback((next: Place | null) => {
     if (next) setVisited((v) => new Set(v).add(placeKey(next.therapyId, next.path)))
@@ -161,7 +184,7 @@ function SessionEditor({ patientId, initial, editNotes = false }: { patientId: s
   // Back to where the editor was opened from: the patient (new) or the session (edit).
   const leave = () => {
     if (router.canGoBack()) router.goBack()
-    else router.push(initial.id ? sessionUrl(patientId, initial.id) : patientUrl(patientId), 'back', 'replace')
+    else router.push(base ? sessionUrl(patientId, base.id) : patientUrl(patientId), 'back', 'replace')
   }
 
   const cancel = () => {
@@ -191,36 +214,51 @@ function SessionEditor({ patientId, initial, editNotes = false }: { patientId: s
     return () => document.removeEventListener('ionBackButton', onBack)
   }, [place, dirty, up])
 
-  const save = async () => {
+  /** `over` is the stored session to change: the one the editor opened or, after a conflict, the current one. */
+  const save = async (over: SessionDetail | null) => {
     setSaving(true)
-    const remedies = [...selected.values()].map(toRef)
     try {
-      if (initial.id) {
-        await updateSession(patientId, initial.id, { notes, remedies })
+      if (over) {
+        const patch = { ...(notesChanged && { notes }), ...(remediesChanged && { remedies: chosen() }) }
+        if (dirty) await updateSession(patientId, over, patch)
+        dropDraft(draftId) // kept if the data was locked while saving
         leave()
       } else {
-        const created = await createSession(patientId, { date: initial.date, notes, remedies })
+        const created = await createSession(patientId, { date: initial.date, notes, remedies: chosen() })
+        dropDraft(draftId)
         router.push(sessionUrl(patientId, created.id), 'forward', 'replace')
       }
     } catch (err) {
-      const message =
-        err instanceof ApiError && (err.status === 409 || err.status === 422) ? err.message : 'Non se puido gardar a sesión.'
-      void presentToast({ message, duration: 4000, color: 'danger' })
       setSaving(false)
+      if (err instanceof ConflictError) return askOverwrite(err.current as SessionDetail)
+      const message = err instanceof RecordError ? err.message : 'Non se puido gardar a sesión.'
+      void presentToast({ message, duration: 4000, color: 'danger' })
     }
   }
 
-  const toggle = (doc: TherapyDetail, path: number[], name: string) => {
-    const key = remedyKey({ contentItemId: doc.id, path })
-    setSelected((s) => {
-      const next = new Map(s)
-      if (next.get(key)?.name === name) next.delete(key)
-      else {
-        const trail = (crumbsOf(doc.data, path) ?? []).slice(1).map((c) => c.name)
-        next.set(key, { contentItemId: doc.id, path, name, therapyTitle: doc.title, trail })
-      }
-      return next
+  // The same field changed on another device: nothing is lost without asking.
+  const askOverwrite = (current: SessionDetail) =>
+    void presentAlert({
+      header: 'A sesión cambiou',
+      message: 'Cambiouse noutro dispositivo mentres a editabas aquí. Se gardas a túa versión, pérdese a outra.',
+      buttons: [
+        { text: 'Seguir editando', role: 'cancel' },
+        { text: 'Gardar a miña', role: 'destructive', handler: () => void save(current) },
+      ],
     })
+
+  const toggle = (doc: TherapyDetail, path: number[]) => {
+    const copy = copyRemedy(doc, path)
+    if (!copy) return
+    const key = remedyKey(copy)
+    const next = new Map(selected)
+    if (next.get(key)?.name === copy.remedy.name) next.delete(key)
+    else next.set(key, listed(copy))
+    if (next.size > MAX_SESSION_REMEDIES) {
+      const message = `Unha sesión admite ata ${MAX_SESSION_REMEDIES} remedios.`
+      return void presentToast({ message, duration: 3000, color: 'danger' })
+    }
+    setSelected(next)
   }
 
   const selectedList = [...selected.values()]
@@ -341,7 +379,7 @@ function SessionEditor({ patientId, initial, editNotes = false }: { patientId: s
           crumbs={crumbs}
           root={backToSession}
           onOpen={(path) => go({ therapyId: doc.id, path })}
-          onToggle={(path, name) => toggle(doc, path, name)}
+          onToggle={(path) => toggle(doc, path)}
           isSelected={(path, name) => selected.get(remedyKey(at(path)))?.name === name}
           isVisited={(path) => visited.has(placeKey(doc.id, path))}
           countSelected={(path) => countSelectedUnder(selectedList, doc.id, path)}
@@ -369,7 +407,7 @@ function SessionEditor({ patientId, initial, editNotes = false }: { patientId: s
           </IonButtons>
           <PageTitle kind={place ? 'remedy' : 'session'}>{title}</PageTitle>
           <IonButtons slot="end">
-            <IonButton strong disabled={saving || tooLong} onClick={() => void save()}>
+            <IonButton strong disabled={saving || tooLong} onClick={() => void save(base)}>
               {saving ? <IonSpinner name="dots" /> : 'Gardar'}
             </IonButton>
           </IonButtons>

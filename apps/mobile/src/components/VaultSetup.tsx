@@ -46,8 +46,8 @@ function download(text: string) {
     text,
     '',
     'Se esqueces o contrasinal, este código permíteche ver de novo os datos dos teus pacientes.',
-    'Gárdaa nun lugar seguro, mellor nun sitio distinto do teu correo.',
-    'Se perdes o contrasinal e este código, os datos pérdense para sempre, sen remedio.',
+    'Gárdao nun lugar seguro, mellor nun sitio distinto do teu correo.',
+    'Se perdes o contrasinal e este código, os datos só poderán recuperarse se gardaches unha copia dos mesmos.',
   ].join('\n')
   const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: 'kinotest-codigo-recuperacion.txt' })
@@ -74,23 +74,30 @@ export default function VaultSetup({ onDone }: Props) {
     return (
       <div className="vault-panel">
         <h2>Protexe os datos dos teus pacientes</h2>
-        <p>Só ti poderás ver os datos dos teus pacientes. Nin sequera Kinotest pode velos.</p>
+        <p>
+          Protexer os datos dos teus pacientes non é unha opción: é unha obriga legal na maioría dos países de fala
+          hispana.
+        </p>
+        <p>Por iso, só ti poderás ver eses datos. Nin sequera Kinotest pode velos.</p>
         <p>Para acceder aos datos dos teus pacientes necesitas estas tres cousas:</p>
         <ol className="vault-list">
           <li>
-            <strong>O teu correo.</strong> Para entrar en Kinotest recibes nel unha ligazón.
+            <strong>O teu correo.</strong> Con el entras en Kinotest e ves as terapias que tes asignadas. Para entrar,
+            enviámosche unha ligazón. Sen o correo non podes entrar.
           </li>
           <li>
-            <strong>O teu contrasinal.</strong> Créalo agora e con el abres os datos.
+            <strong>O teu contrasinal.</strong> Con el ves os datos dos teus pacientes. Vas crealo agora. Se o
+            esqueces, só poderás ver os datos empregando o código de recuperación.
           </li>
           <li>
             <strong>O código de recuperación.</strong> Dámoscho agora e só o usas se esqueces o contrasinal. Gárdao
-            nun lugar seguro.
+            nun lugar seguro: se perdes o contrasinal e mais o código, os datos só poderán
+            recuperarse se gardaches unha copia dos mesmos.
           </li>
         </ol>
         <p>
-          Sen o correo non podes entrar. Se perdes o contrasinal e mais o código de recuperación, os datos pérdense para
-          sempre, sen remedio.
+          <strong>Lembra:</strong> como profesional, es responsable de conservar os datos dos teus pacientes e de gardar
+          ben o contrasinal e o código de recuperación.
         </p>
         <p>Antes de crear o contrasinal, responde tres preguntas curtas para comprobar que está todo claro.</p>
         <IonButton expand="block" onClick={() => setStep({ name: 'quiz', index: 0 })}>
@@ -161,7 +168,7 @@ export default function VaultSetup({ onDone }: Props) {
         <h2>Garda o teu código de recuperación</h2>
         <p>
           Se algún día esqueces o contrasinal, con este código poderás ver de novo os datos. Gárdao nun lugar seguro:
-          descárgaa, imprímea ou anótaa. Mellor nun sitio distinto do teu correo.
+          descárgao, imprímeo ou anótao. Mellor nun sitio distinto do teu correo.
         </p>
         {/* Breaks only after a dash, never inside a group (copying still gives the plain text: see Copiar). */}
         <p className="vault-key">{step.recoveryText.replace(/-/g, '-\u200b')}</p>
@@ -174,13 +181,16 @@ export default function VaultSetup({ onDone }: Props) {
           onClick={() =>
             void navigator.clipboard
               .writeText(step.recoveryText)
-              .then(() => presentToast({ message: 'Copiada', duration: 1500 }))
+              .then(() => presentToast({ message: 'Copiado', duration: 1500 }))
           }
         >
           Copiar
         </IonButton>
         <IonText color="danger">
-          <p>Se perdes o contrasinal e este código, os datos dos teus pacientes pérdense para sempre, sen remedio.</p>
+          <p>
+            Se perdes o contrasinal e este código, os datos dos teus pacientes só poderán recuperarse se gardaches unha
+            copia dos mesmos.
+          </p>
         </IonText>
         <IonItem lines="none">
           <IonCheckbox checked={saved} onIonChange={(e) => setSaved(e.detail.checked)} labelPlacement="end" justify="start">
@@ -218,7 +228,7 @@ export default function VaultSetup({ onDone }: Props) {
   return (
     <form className="vault-panel" onSubmit={(e) => void confirm(e)}>
       <h2>Escribe o código de recuperación</h2>
-      <p>Escríbea tal como a gardaches. Así comprobamos que está ben.</p>
+      <p>Escríbeo tal como o gardaches. Así comprobamos que está ben.</p>
       <IonList inset>
         <IonItem>
           <IonInput

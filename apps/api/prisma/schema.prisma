@@ -25,7 +25,6 @@ model User {
   refreshTokens   RefreshToken[]
   assignments     TherapyAssignment[] @relation("AssignedTo")
   assignmentsMade TherapyAssignment[] @relation("AssignedBy")
-  patients        Patient[]
   vault           Vault?
   vaultPatients   VaultPatient[]
 }
@@ -96,40 +95,9 @@ model TherapyAssignment {
   @@index([assignedById])
 }
 
-// A patient of a therapist. Private to that therapist: no one else (not even the owner) reads it.
-// `notes` is free Markdown.
-model Patient {
-  id          String   @id @default(uuid())
-  therapistId String
-  therapist   User     @relation(fields: [therapistId], references: [id], onDelete: Cascade)
-  name        String
-  notes       String   @default("")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  sessions    TherapySession[]
-
-  @@index([therapistId])
-}
-
-// One session with a patient, on a calendar day. `remedies` holds a copy of each remedy chosen
-// (SessionRemedy[] in @kinotest/shared), so the record stays readable when the therapy changes, expires or is unassigned.
-model TherapySession {
-  id        String   @id @default(uuid())
-  patientId String
-  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  date      DateTime @db.Date
-  notes     String   @default("")
-  remedies  Json     @default("[]")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([patientId, date])
-}
-
-
 // --- End-to-end encryption (docs/plan-cifrado.md) ---
 // The API only stores encrypted blocks (@kinotest/crypto) and the wrapped copies of each therapist's master key:
-// it cannot read patients or sessions. Alongside Patient / TherapySession until the app moves over.
+// it cannot read patients or sessions. They are private to each therapist: no one else (not even the owner) reaches them.
 
 enum KeyWrapKind {
   passphrase

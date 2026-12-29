@@ -90,7 +90,7 @@ Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación c
 (correo, contrasinal e código de recuperación). Unha pregunta
 cada vez, con tres respostas; un erro non bloquea: explica o porqué e deixa intentalo de novo. O servidor garda a data
 e a **versión dos textos** (se cambian, pódense pedir de novo; por exemplo, co PIN ou cando haxa máis formas de acceso
-que o correo). Linguaxe sinxela: nos textos, a frase de paso chámase **«contrasinal»** e a chave de recuperación, **«código de recuperación»** («clave» confundiríase co contrasinal en boa parte de América). Textos da versión 1 en
+que o correo). Linguaxe sinxela: nos textos, a frase de paso chámase **«contrasinal»** e a chave de recuperación, **«código de recuperación»** («clave» confundiríase co contrasinal en boa parte de América). Textos da versión 2 en
 `apps/mobile/src/lib/vaultQuiz.ts`, na **orde de uso da app** (entrar, ver os datos, recuperalos); a do PIN
 substitúe á do contrasinal cando exista:
 
@@ -99,7 +99,7 @@ substitúe á do contrasinal cando exista:
 2. **Para que serve o teu contrasinal?** Para entrar en Kinotest / **Para ver os datos dos teus pacientes** ✔ / Para
    cambiar o teu correo.
 3. **Esqueciches o contrasinal e perdiches o código de recuperación. Que pasa cos datos dos teus pacientes?** Kinotest
-   pode recuperalos / Recupéranse cunha ligazón nova ao correo / **Pérdense para sempre, sen remedio** ✔
+   pode recuperalos / Recupéranse cunha ligazón nova ao correo / **Só poderei recuperalos se gardei unha copia** ✔
 
 ## Exportar e importar a información da conta
 Faise na app, coa `MK` desbloqueada (o servidor só ten datos cifrados). Cubre tamén «exportar os datos dun terapeuta»
@@ -140,7 +140,7 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
   precisando as súas chaves.
 
 ## Consecuencias na API e na app
-- `Patient` e `TherapySession` gardan bloques cifrados (`ciphertext`, `iv`, `version`) e os metadatos en claro
+- `VaultPatient` e `VaultSession` (substitúen a `Patient` e `TherapySession`, xa retiradas) gardan bloques cifrados (`ciphertext`, `iv`, `version`) e os metadatos en claro
   imprescindibles (`id`, `therapistId`, `patientId` e a data da sesión). Novo modelo `KeyWrap` (tipo, `credentialId`, parámetros
   de Argon2id, copia envolta) e a parte do servidor do PIN cos seus intentos.
 - Pasan á app: a orde dos pacientes por nome, o comezo das notas (`notesPreview`), os contadores, a busca (xa é local)
@@ -152,9 +152,9 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 1. Núcleo criptográfico, formatos e tests (1 semana). **Feito**: `packages/crypto` (ver `docs/decisions.md`).
 2. Frase de paso (con esperas e borrado), código de recuperación, comprobación periódica e tres preguntas (1 semana).
 3. API: bloques cifrados, `KeyWrap`, versións e 409 (4–5 días). **Feito**: `/api/me/vault` (ver `docs/decisions.md`).
-4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas). **Feito o
-   desbloqueo**: configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
-   e entre pestanas (ver `docs/decisions.md`). As pantallas sobre os datos descifrados van no paso 5.
+4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas). **Feito**:
+   configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
+   e entre pestanas (ver `docs/decisions.md`).
 5. Exportar e importar (4–5 días).
 6. Passkey con PRF (3–4 días).
 7. PIN coa parte do servidor e o segredo do dispositivo (3–4 días).

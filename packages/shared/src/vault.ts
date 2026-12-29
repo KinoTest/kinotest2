@@ -1,5 +1,7 @@
 import { z } from 'zod'
-import { sessionDateSchema } from './sessions.ts'
+import { MAX_PATIENT_NOTES } from './patients.ts'
+import { remedySchema } from './schemas.ts'
+import { MAX_SESSION_NOTES, MAX_SESSION_REMEDIES, sessionDateSchema, type SessionRemedy } from './sessions.ts'
 
 // Contract of /api/me/vault: end-to-end encrypted patients and sessions (docs/plan-cifrado.md). The API stores and
 // returns the encrypted blocks of @kinotest/crypto as they are: it can neither read nor check what is inside.
@@ -91,3 +93,31 @@ export type VaultState =
 export type EncryptedPatient = { id: string; data: string; version: number; createdAt: string; updatedAt: string }
 /** One encrypted session (`date` "YYYY-MM-DD", in clear so the API can order and page). */
 export type EncryptedSession = EncryptedPatient & { date: string }
+
+// --- What is inside the encrypted blocks: only the app can read or check it. ---
+
+/** Raise it when the shape changes: an app that does not know the new version must not open (and rewrite) the record. */
+export const RECORD_VERSION = 1
+
+export const patientRecordSchema = z.object({
+  v: z.literal(RECORD_VERSION),
+  name: z.string().trim().min(1).max(200),
+  notes: z.string().max(MAX_PATIENT_NOTES),
+})
+export type PatientRecord = z.infer<typeof patientRecordSchema>
+
+const sessionRemedySchema: z.ZodType<SessionRemedy> = z.object({
+  contentItemId: z.string().min(1).max(64),
+  therapyTitle: z.string(),
+  path: z.array(z.int().min(0)).min(1).max(50),
+  trail: z.array(z.string()),
+  remedy: remedySchema,
+})
+
+/** The date is not here: it is stored in clear next to the block. */
+export const sessionRecordSchema = z.object({
+  v: z.literal(RECORD_VERSION),
+  notes: z.string().max(MAX_SESSION_NOTES),
+  remedies: z.array(sessionRemedySchema).max(MAX_SESSION_REMEDIES),
+})
+export type SessionRecord = z.infer<typeof sessionRecordSchema>

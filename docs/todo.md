@@ -34,7 +34,7 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
   Antes de ter usuarios reais.
 - [ ] Contrato de encargo do tratamento (RGPD, art. 28) entre o propietario e cada terapeuta, nas condicións de uso, e
   avaliación de impacto (EIPD, art. 35). Consultar cun avogado ou DPD. Antes de ter usuarios reais.
-- [ ] Sesións: poder cambiar a data dunha sesión desde a app (a API xa o admite con `PATCH` de `date`).
+- [ ] Sesións: poder cambiar a data dunha sesión desde a app (a API xa o admite: `date` no `PUT`).
 - [ ] Botón atrás do navegador (e xesto de volver) cun borrador sen gardar no editor de sesión ou nas notas do
   paciente: sae da páxina sen preguntar e pérdese o borrador. Recargar e pechar xa preguntan (`useLeaveGuard`).
   Opcións: protexer o historial (`pushState` + `popstate`, con coidado co router de Ionic) ou `experimentalCloseWatcher`
@@ -69,8 +69,9 @@ esta sección.
   palabra de confirmación).
 - [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
   a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
-- [ ] App, paso 5 do plan de cifrado: ao bloquear, os datos descifrados non poden quedar nas páxinas que Ionic deixa
-  montadas (gardalos nunha caché central que se baleira ao bloquear).
+- [ ] App: exportar e importar (fase 5 do plan), **antes de ter usuarios reais**: a configuración inicial xa di que, sen
+  contrasinal nin código, os datos só se recuperan «se gardaches unha copia», e aínda non hai como facela.
+- [ ] App: comprobación periódica do código de recuperación e xerar un código novo (fase 2 do plan).
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves pérdense para sempre, sen remedio;
   e as súas obrigas ao exportar sen cifrar.
 

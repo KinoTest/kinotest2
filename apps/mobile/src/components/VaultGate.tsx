@@ -3,6 +3,8 @@ import { IonButton, IonSpinner } from '@ionic/react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useSession } from '../lib/session.ts'
+import { clearDrafts, useHasDrafts } from '../lib/drafts.ts'
+import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
 import { getVaultState } from '../lib/vault.ts'
 import { useMasterKey } from '../lib/vaultKey.ts'
 import VaultSetup from './VaultSetup.tsx'
@@ -30,8 +32,21 @@ export default function VaultGate() {
   // Another account may sign in: start again from the API.
   const signedIn = !!session
   useEffect(() => {
-    if (!signedIn) setLoad({ status: 'loading' })
+    if (signedIn) return
+    setLoad({ status: 'loading' })
+    clearDrafts()
   }, [signedIn])
+
+  // A draft kept while locked lives only in memory: ask before reloading or closing the page.
+  const hasDrafts = useHasDrafts()
+  useLeaveGuard(active && hasDrafts)
+
+  // Dialogs hang from the app, above this layer, and can show a patient's name.
+  useEffect(() => {
+    if (key) return
+    for (const el of document.querySelectorAll<HTMLIonAlertElement | HTMLIonActionSheetElement>('ion-alert, ion-action-sheet'))
+      void el.dismiss()
+  }, [key])
 
   useEffect(() => {
     if (!active) return
