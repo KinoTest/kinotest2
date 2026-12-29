@@ -89,6 +89,15 @@ Decisións vixentes de deseño e infraestrutura. Actualizar cando cambie algo; o
 - `components/DeepLinks.tsx`: só en nativo, recolle `getLaunchUrl()` (app pechada) e `appUrlOpen` (app aberta) e navega a `/auth/verify?token=…`. `Verify.tsx` le o token do router (`useLocation`), non de `window.location`, para atender unha ligazón coa páxina xa aberta.
 - Na API de cada entorno, `CORS_ORIGINS` debe levar **`https://localhost`** (a orixe do WebView), separada por comas e sen barra final.
 - Probado nun Android con Staging: login pola ligazón, navegación, sesións e imaxes do bucket funcionan.
+## Cifrado (`packages/crypto`)
+- Núcleo do cifrado de extremo a extremo de `docs/plan-cifrado.md`. Só **WebCrypto** (AES-GCM-256, HKDF-SHA-256, SHA-256) e **Argon2id** con `hash-wasm` (MIT, WASM: o mesmo código en Node e no navegador). Exporta o TypeScript fonte, como `packages/shared`; tests con Vitest en Node (`npm test -w packages/crypto`, tamén no CI).
+- **Formatos gardados** (base64url, `<prefixo>.<iv>.<cifrado>`, IV aleatorio de 12 bytes): `r1` rexistros (JSON; AAD `kinotest/record/v1/<tipo>/<id>`, así un bloque non se pode mover a outro rexistro), `w1` copias envoltas da chave mestra (AAD `kinotest/wrap/v1/<tipo>/<id>`), `e1` dentro do ficheiro de exportación (AAD: a cabeceira cos parámetros). `test/format.test.ts` garda bloques fixos: **un formato non cambia nunca**; se fai falta, prefixo novo (`r2`…) e seguir lendo o vello.
+- Chave mestra: 32 bytes aleatorios; dela sae por HKDF a chave dos rexistros (non exportable). Os bytes en bruto só existen ao creala ou ao envolvela de novo (tras desbloquear) e bórranse (`wipe`); envólvense cifrándoos (non `wrapKey`, que esixe chaves exportables). Cada forma de desbloqueo dá a súa chave de envoltura por HKDF con `info` propio: frase de paso (Argon2id), PRF da passkey, clave de recuperación e PIN.
+- PIN: `pinSecrets` deriva de Argon2id(PIN) + segredo do dispositivo unha `proof` (a API garda só `pinVerifier(proof)`, SHA-256, e conta os intentos) e unha parte que, xunto coa do servidor, dá a chave de envoltura.
+- Argon2id: `ARGON2_UNLOCK` (64 MiB, 3 iteracións) para desbloquear e `ARGON2_EXPORT` (128 MiB, 4) para os ficheiros; ao ler un ficheiro, límites `ARGON2_MAX` (un ficheiro manipulado non pode esgotar a memoria). Os textos normalízanse a NFKC.
+- Clave de recuperación: 128 bits + 1 byte de comprobación (SHA-256) en **Base32 de Crockford**, 7 grupos de 4 (`XXXX-XXXX-…`). Ao lela dan igual maiúsculas, espazos e guións, e O / I / L len como 0 / 1 / 1; un erro tecleado detéctase (`checksum`) salvo 1 de cada 256 veces, e entón falla o descifrado.
+- Erros: `CryptoError` con `code` `format`, `decrypt` (chave incorrecta ou datos alterados: AES-GCM non os distingue) ou `checksum`.
+
 ## Interface (tres partes)
 1. App do terapeuta: **web (PWA)**. As apps Android/iOS con Capacitor están postergadas (Android chegou a APK de proba contra Staging; ver «App Android (Capacitor)»).
 2. Panel web privado para o propietario da plataforma.

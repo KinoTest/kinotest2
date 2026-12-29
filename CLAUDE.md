@@ -27,6 +27,7 @@ terapeutas, que as consultan nunha app onde tamén levan os seus pacientes e ses
 | `apps/site` | Web pública (Astro; ver `apps/site/AGENTS.md`) |
 | `packages/shared` | Esquemas Zod, roles e utilidades puras (contrato front/back) |
 | `packages/ui` | Compoñentes React compartidos (`MarkdownEditor`) |
+| `packages/crypto` | Cifrado de extremo a extremo (WebCrypto + Argon2id); ver `docs/plan-cifrado.md` |
 
 ## Comandos
 ```bash
@@ -36,6 +37,7 @@ npm run typecheck                          # todos os workspaces
 npm test -w apps/api                       # Vitest + Supertest contra kinotest_test (precisa db:up)
 npm test -w apps/admin                     # Testing Library + jsdom
 npm test -w apps/mobile                    # lóxica pura de src/lib
+npm test -w packages/crypto                # cifrado: formatos, chaves e exportación
 npm run db:migrate -w @kinotest/api        # migracións en local
 npm run android:apk -w @kinotest/mobile    # APK debug (postergada; SDK de Android e JDK 21)
 ```
