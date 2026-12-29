@@ -24,7 +24,8 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - **Cifrado de extremo a extremo** de pacientes e sesións. As terapias non se cifran: non son datos persoais e o
   terapeuta ten licenza para lelas.
 - **Sen copia da chave en poder do propietario** nin de ninguén: se o terapeuta perde todas as súas formas de
-  desbloqueo e o código de recuperación, os datos **pérdense para sempre, sen remedio**.
+  desbloqueo e o código de recuperación, os datos **pérdense para sempre**, agás
+  que teña un ficheiro exportado (ver «Exportar e importar»).
 - **A copia dos remedios dunha sesión faina a app** e gárdase cifrada coa sesión. O servidor xa non a valida (409/422):
   a app comproba contra a terapia descargada que está asignada e que o remedio existe. Unha app manipulada só podería
   estragar os rexistros do propio terapeuta.
@@ -81,7 +82,7 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
     nunca vai ao servidor, que só garda a data da última comprobación;
   - pódese adiar dúas veces (unha semana cada vez); despois o aviso queda fixo, pero **nunca se bloquea o acceso**;
   - se non o ten, xera un novo (como arriba);
-  - lémbraselle que, sen as súas claves, os datos **perderanse para sempre, sen remedio**, e móstranse as formas de
+  - lémbraselle que, sen as súas claves, os datos **só se poderán recuperar se gardou unha copia**, e móstranse as formas de
     desbloqueo activas, suxerindo engadir unha passkey ou frase de paso se só ten o PIN.
 - O mesmo aviso aparece ao configurar o cifrado e nas condicións de uso.
 
@@ -140,7 +141,7 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
   precisando as súas chaves.
 
 ## Consecuencias na API e na app
-- `VaultPatient` e `VaultSession` (substitúen a `Patient` e `TherapySession`, xa retiradas) gardan bloques cifrados (`ciphertext`, `iv`, `version`) e os metadatos en claro
+- `VaultPatient` e `VaultSession` (substitúen a `Patient` e `TherapySession`, xa retiradas) gardan o bloque cifrado (`data`, co IV dentro), a `version` e os metadatos en claro
   imprescindibles (`id`, `therapistId`, `patientId` e a data da sesión). Novo modelo `KeyWrap` (tipo, `credentialId`, parámetros
   de Argon2id, copia envolta) e a parte do servidor do PIN cos seus intentos.
 - Pasan á app: a orde dos pacientes por nome, o comezo das notas (`notesPreview`), os contadores, a busca (xa é local)
@@ -151,6 +152,8 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 ## Fases e estimación
 1. Núcleo criptográfico, formatos e tests (1 semana). **Feito**: `packages/crypto` (ver `docs/decisions.md`).
 2. Frase de paso (con esperas e borrado), código de recuperación, comprobación periódica e tres preguntas (1 semana).
+   **Feito en parte**: frase de paso, código e preguntas. Faltan a comprobación periódica, xerar un código novo e as
+   esperas tras varios erros.
 3. API: bloques cifrados, `KeyWrap`, versións e 409 (4–5 días). **Feito**: `/api/me/vault` (ver `docs/decisions.md`).
 4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas). **Feito**:
    configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
