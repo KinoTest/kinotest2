@@ -67,6 +67,8 @@ Plan en `docs/plan-cifrado.md` (borrador). Cando se acepte, as decisións pasan 
 esta sección.
 - [ ] Pechar as decisións abertas do plan (tempos de bloqueo, «lembrar neste dispositivo», varios identificadores e
   palabra de confirmación).
+- [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
+  a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves pérdense para sempre, sen remedio;
   e as súas obrigas ao exportar sen cifrar.
 
