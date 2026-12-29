@@ -75,21 +75,23 @@ export default function VaultSetup({ onDone }: Props) {
       <div className="vault-panel">
         <h2>Protexe os datos dos teus pacientes</h2>
         <p>Só ti poderás ver os datos dos teus pacientes. Nin sequera Kinotest pode velos.</p>
-        <p>Así funciona:</p>
-        <ul className="vault-list">
+        <p>Para acceder aos datos dos teus pacientes necesitas estas tres cousas:</p>
+        <ol className="vault-list">
           <li>
-            <strong>Para entrar</strong> en Kinotest, recibes unha ligazón no teu correo.
+            <strong>O teu correo.</strong> Para entrar en Kinotest recibes nel unha ligazón.
           </li>
           <li>
-            <strong>Para ver os datos</strong> dos pacientes, usas o teu contrasinal.
+            <strong>O teu contrasinal.</strong> Créalo agora e con el abres os datos.
           </li>
           <li>
-            <strong>Se esqueces o contrasinal</strong>, usas a clave de recuperación que che daremos agora.
+            <strong>A clave de recuperación.</strong> Dámoscha agora e só a usas se esqueces o contrasinal. Gárdaa
+            nun lugar seguro.
           </li>
-          <li>
-            <strong>Se perdes os dous</strong>, os datos pérdense para sempre.
-          </li>
-        </ul>
+        </ol>
+        <p>
+          Sen o correo non podes entrar. Se perdes o contrasinal e mais a clave de recuperación, os datos pérdense para
+          sempre, sen remedio.
+        </p>
         <p>Antes de crear o contrasinal, responde tres preguntas curtas para comprobar que está todo claro.</p>
         <IonButton expand="block" onClick={() => setStep({ name: 'quiz', index: 0 })}>
           Comezar

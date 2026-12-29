@@ -86,7 +86,8 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - O mesmo aviso aparece ao configurar o cifrado e nas condicións de uso.
 
 ## Inscrición: tres preguntas
-Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación curta** de como funciona. Unha pregunta
+Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación curta** que enumera o necesario para acceder aos datos
+(correo, contrasinal e clave de recuperación). Unha pregunta
 cada vez, con tres respostas; un erro non bloquea: explica o porqué e deixa intentalo de novo. O servidor garda a data
 e a **versión dos textos** (se cambian, pódense pedir de novo; por exemplo, co PIN ou cando haxa máis formas de acceso
 que o correo). Linguaxe sinxela: nos textos, a frase de paso chámase **«contrasinal»**. Textos da versión 1 en
