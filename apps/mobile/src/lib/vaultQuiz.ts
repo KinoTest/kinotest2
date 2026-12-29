@@ -27,7 +27,7 @@ export const QUIZ: QuizQuestion[] = [
     explanation: 'Entras coa ligazón que chega ao teu correo. O contrasinal serve para ver os datos dos teus pacientes.',
   },
   {
-    question: 'Esqueciches o contrasinal e perdiches a clave de recuperación. Que pasa cos datos dos teus pacientes?',
+    question: 'Esqueciches o contrasinal e perdiches o código de recuperación. Que pasa cos datos dos teus pacientes?',
     answers: [
       'Kinotest pode recuperalos.',
       'Recupéranse cunha ligazón nova ao correo.',

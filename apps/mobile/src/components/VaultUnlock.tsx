@@ -19,8 +19,8 @@ type Mode = 'passphrase' | 'recovery' | 'newPassphrase'
 
 const message = (err: unknown, mode: Mode) => {
   if (err instanceof CryptoError && err.code === 'decrypt')
-    return mode === 'passphrase' ? 'O contrasinal non é correcto.' : 'Esa non é a túa clave de recuperación.'
-  if (err instanceof CryptoError) return 'Revisa a clave: son 28 letras e números, en grupos de catro.'
+    return mode === 'passphrase' ? 'O contrasinal non é correcto.' : 'Ese non é o teu código de recuperación.'
+  if (err instanceof CryptoError) return 'Revisa o código: son 28 letras e números, en grupos de catro.'
   return 'Non se puido abrir. Téntao de novo.'
 }
 
@@ -78,7 +78,7 @@ export default function VaultUnlock({ state }: Props) {
         error="Non se puido gardar o contrasinal. Téntao de novo."
         onSubmit={saveNewPassphrase}
       >
-        <p>A clave de recuperación é correcta. Agora crea un contrasinal novo: o anterior deixa de funcionar.</p>
+        <p>O código de recuperación é correcto. Agora crea un contrasinal novo: o anterior deixa de funcionar.</p>
         {passphraseHint}
       </NewPassphraseForm>
     )
@@ -95,12 +95,12 @@ export default function VaultUnlock({ state }: Props) {
       <p>
         {mode === 'passphrase'
           ? 'Escribe o teu contrasinal para ver os datos dos teus pacientes.'
-          : 'Escribe a túa clave de recuperación. Son 28 letras e números, en grupos de catro.'}
+          : 'Escribe o teu código de recuperación. Son 28 letras e números, en grupos de catro.'}
       </p>
       <IonList inset>
         <IonItem>
           <IonInput
-            label={mode === 'passphrase' ? 'Contrasinal' : 'Clave de recuperación'}
+            label={mode === 'passphrase' ? 'Contrasinal' : 'Código de recuperación'}
             labelPlacement="stacked"
             type={mode === 'passphrase' ? 'password' : 'text'}
             autocomplete={mode === 'passphrase' ? 'current-password' : 'off'}

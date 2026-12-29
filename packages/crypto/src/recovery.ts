@@ -62,11 +62,11 @@ export async function parseRecoveryKey(input: string): Promise<Bytes> {
     .replace(/[\s\-\u2010-\u2015\u2212\u200b-\u200d\u2060\ufeff]/g, '')
     .replace(/O/g, '0')
     .replace(/[IL]/g, '1')
-  if (text.length !== CHARS) throw new CryptoError('format', `A clave de recuperación ten ${CHARS} caracteres`)
-  if ([...text].some((c) => !ALPHABET.includes(c))) throw new CryptoError('format', 'Carácter non válido na clave')
+  if (text.length !== CHARS) throw new CryptoError('format', `O código de recuperación ten ${CHARS} caracteres`)
+  if ([...text].some((c) => !ALPHABET.includes(c))) throw new CryptoError('format', 'Carácter non válido no código')
   const all = decode(text, RECOVERY_KEY_BYTES + 1)
-  if (!all) throw new CryptoError('checksum', 'A clave de recuperación non é correcta')
+  if (!all) throw new CryptoError('checksum', 'O código de recuperación non é correcto')
   const bytes = all.slice(0, RECOVERY_KEY_BYTES)
-  if ((await checksum(bytes)) !== all[RECOVERY_KEY_BYTES]) throw new CryptoError('checksum', 'A clave de recuperación non é correcta')
+  if ((await checksum(bytes)) !== all[RECOVERY_KEY_BYTES]) throw new CryptoError('checksum', 'O código de recuperación non é correcto')
   return bytes
 }

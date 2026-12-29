@@ -41,16 +41,16 @@ async function sameKey(typed: string, shown: string) {
 
 function download(text: string) {
   const body = [
-    'Kinotest: clave de recuperación',
+    'Kinotest: código de recuperación',
     '',
     text,
     '',
-    'Se esqueces o contrasinal, esta clave permíteche ver de novo os datos dos teus pacientes.',
+    'Se esqueces o contrasinal, este código permíteche ver de novo os datos dos teus pacientes.',
     'Gárdaa nun lugar seguro, mellor nun sitio distinto do teu correo.',
-    'Se perdes o contrasinal e esta clave, os datos pérdense para sempre, sen remedio.',
+    'Se perdes o contrasinal e este código, os datos pérdense para sempre, sen remedio.',
   ].join('\n')
   const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'kinotest-clave-recuperacion.txt' })
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'kinotest-codigo-recuperacion.txt' })
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -84,12 +84,12 @@ export default function VaultSetup({ onDone }: Props) {
             <strong>O teu contrasinal.</strong> Créalo agora e con el abres os datos.
           </li>
           <li>
-            <strong>A clave de recuperación.</strong> Dámoscha agora e só a usas se esqueces o contrasinal. Gárdaa
+            <strong>O código de recuperación.</strong> Dámoscho agora e só o usas se esqueces o contrasinal. Gárdao
             nun lugar seguro.
           </li>
         </ol>
         <p>
-          Sen o correo non podes entrar. Se perdes o contrasinal e mais a clave de recuperación, os datos pérdense para
+          Sen o correo non podes entrar. Se perdes o contrasinal e mais o código de recuperación, os datos pérdense para
           sempre, sen remedio.
         </p>
         <p>Antes de crear o contrasinal, responde tres preguntas curtas para comprobar que está todo claro.</p>
@@ -158,9 +158,9 @@ export default function VaultSetup({ onDone }: Props) {
   if (step.name === 'recovery')
     return (
       <div className="vault-panel">
-        <h2>Garda a túa clave de recuperación</h2>
+        <h2>Garda o teu código de recuperación</h2>
         <p>
-          Se algún día esqueces o contrasinal, con esta clave poderás ver de novo os datos. Gárdaa nun lugar seguro:
+          Se algún día esqueces o contrasinal, con este código poderás ver de novo os datos. Gárdao nun lugar seguro:
           descárgaa, imprímea ou anótaa. Mellor nun sitio distinto do teu correo.
         </p>
         {/* Breaks only after a dash, never inside a group (copying still gives the plain text: see Copiar). */}
@@ -180,11 +180,11 @@ export default function VaultSetup({ onDone }: Props) {
           Copiar
         </IonButton>
         <IonText color="danger">
-          <p>Se perdes o contrasinal e esta clave, os datos dos teus pacientes pérdense para sempre, sen remedio.</p>
+          <p>Se perdes o contrasinal e este código, os datos dos teus pacientes pérdense para sempre, sen remedio.</p>
         </IonText>
         <IonItem lines="none">
           <IonCheckbox checked={saved} onIonChange={(e) => setSaved(e.detail.checked)} labelPlacement="end" justify="start">
-            Gardei a clave nun lugar seguro
+            Gardei o código nun lugar seguro
           </IonCheckbox>
         </IonItem>
         <IonButton expand="block" disabled={!saved} onClick={() => setStep({ ...step, name: 'confirm' })}>
@@ -199,7 +199,7 @@ export default function VaultSetup({ onDone }: Props) {
     setBusy(true)
     setError(null)
     if (!(await sameKey(typed, step.recoveryText))) {
-      setError('Non é igual á clave que che demos. Revísaa.')
+      setError('Non é igual ao código que che demos. Revísao.')
       setBusy(false)
       return
     }
@@ -217,12 +217,12 @@ export default function VaultSetup({ onDone }: Props) {
 
   return (
     <form className="vault-panel" onSubmit={(e) => void confirm(e)}>
-      <h2>Escribe a clave de recuperación</h2>
+      <h2>Escribe o código de recuperación</h2>
       <p>Escríbea tal como a gardaches. Así comprobamos que está ben.</p>
       <IonList inset>
         <IonItem>
           <IonInput
-            label="Clave de recuperación"
+            label="Código de recuperación"
             labelPlacement="stacked"
             autocomplete="off"
             autocapitalize="off"
@@ -240,7 +240,7 @@ export default function VaultSetup({ onDone }: Props) {
         {busy ? <IonSpinner name="crescent" /> : 'Rematar'}
       </IonButton>
       <IonButton fill="clear" expand="block" disabled={busy} onClick={() => setStep({ ...step, name: 'recovery' })}>
-        Volver á clave
+        Volver ao código
       </IonButton>
     </form>
   )

@@ -24,12 +24,12 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - **Cifrado de extremo a extremo** de pacientes e sesións. As terapias non se cifran: non son datos persoais e o
   terapeuta ten licenza para lelas.
 - **Sen copia da chave en poder do propietario** nin de ninguén: se o terapeuta perde todas as súas formas de
-  desbloqueo e a clave de recuperación, os datos **pérdense para sempre, sen remedio**.
+  desbloqueo e o código de recuperación, os datos **pérdense para sempre, sen remedio**.
 - **A copia dos remedios dunha sesión faina a app** e gárdase cifrada coa sesión. O servidor xa non a valida (409/422):
   a app comproba contra a terapia descargada que está asignada e que o remedio existe. Unha app manipulada só podería
   estragar os rexistros do propio terapeuta.
-- **Comprobación periódica da clave de recuperación**, en principio cada **seis meses** (configurable sen tocar código).
-- **Tres preguntas tipo test ao inscribirse** (PIN, correo e clave de recuperación).
+- **Comprobación periódica do código de recuperación**, en principio cada **seis meses** (configurable sen tocar código).
+- **Tres preguntas tipo test ao inscribirse** (PIN, correo e código de recuperación).
 - **Exportar a información da conta** (nunca se fala de «copias de seguridade» nos textos para usuarios), con
   contrasinal ou, de xeito excepcional, sen cifrar; e **importar**, tamén nunha conta nova.
 - O terapeuta pode **solicitar a cancelación** da súa conta en calquera momento (tamén a antiga, se restaurou noutra).
@@ -45,7 +45,7 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 |---|---|---|---|
 | Passkey con PRF (WebAuthn) | Saída PRF + HKDF, unha por credencial | Servidor | Si (as passkeys sincronizadas dan a mesma saída) |
 | Frase de paso | Argon2id (`hash-wasm`) | Servidor | Si |
-| Clave de recuperación | Chave aleatoria que se lle mostra ao terapeuta | Servidor | Si, como último recurso |
+| Código de recuperación | Chave aleatoria que se lle mostra ao terapeuta | Servidor | Si, como último recurso |
 | PIN | Argon2id(PIN) + parte do servidor + segredo do dispositivo | Só no dispositivo | Non |
 
 - Cambiar unha forma de desbloqueo só volve envolver a `MK`. **Retirar un dispositivo** de verdade obriga a xerar unha
@@ -68,29 +68,29 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - Ao saír, ou cando a sesión caduca (401 na renovación), bórranse os datos locais. O refresh token tamén vai envolto.
 
 ## Recuperación
-- **Clave de recuperación obrigatoria** ao configurar o cifrado: móstrase, ofrécese descargala ou imprimila, e
-  pídese escribila de novo para confirmar que se gardou. A app suxire gardala **nun sitio distinto da conta do correo
-  de acceso** (se esa conta cae, caerían o acceso e a clave á vez).
-- **Despois de usar a clave de recuperación, hai que crear un contrasinal novo** antes de seguir; o anterior deixa de
+- **Código de recuperación obrigatorio** ao configurar o cifrado: móstrase, ofrécese descargalo ou imprimilo, e
+  pídese escribilo de novo para confirmar que se gardou. A app suxire gardalo **nun sitio distinto da conta do correo
+  de acceso** (se esa conta cae, caerían o acceso e o código á vez).
+- **Despois de usar o código de recuperación, hai que crear un contrasinal novo** antes de seguir; o anterior deixa de
   funcionar.
-- Calquera forma de desbloqueo que funcione permite **xerar unha clave nova**: pídese desbloquear xusto antes, a
-  copia envolta coa clave antiga bórrase e envíase un correo de aviso. Se se sospeita que a antiga foi usada, ademais
+- Calquera forma de desbloqueo que funcione permite **xerar un código novo**: pídese desbloquear xusto antes, a
+  copia envolta co código antigo bórrase e envíase un correo de aviso. Se se sospeita que o antigo foi usado, ademais
   renóvase a `MK`.
 - **Comprobación periódica** (cada seis meses):
-  - faise ao desbloquear, cando toca; a clave compróbase **no dispositivo** (tentando abrir a súa copia envolta) e
+  - faise ao desbloquear, cando toca; o código compróbase **no dispositivo** (tentando abrir a súa copia envolta) e
     nunca vai ao servidor, que só garda a data da última comprobación;
   - pódese adiar dúas veces (unha semana cada vez); despois o aviso queda fixo, pero **nunca se bloquea o acceso**;
-  - se non a ten, xera unha nova (como arriba);
+  - se non o ten, xera un novo (como arriba);
   - lémbraselle que, sen as súas claves, os datos **perderanse para sempre, sen remedio**, e móstranse as formas de
     desbloqueo activas, suxerindo engadir unha passkey ou frase de paso se só ten o PIN.
 - O mesmo aviso aparece ao configurar o cifrado e nas condicións de uso.
 
 ## Inscrición: tres preguntas
 Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación curta** que enumera o necesario para acceder aos datos
-(correo, contrasinal e clave de recuperación). Unha pregunta
+(correo, contrasinal e código de recuperación). Unha pregunta
 cada vez, con tres respostas; un erro non bloquea: explica o porqué e deixa intentalo de novo. O servidor garda a data
 e a **versión dos textos** (se cambian, pódense pedir de novo; por exemplo, co PIN ou cando haxa máis formas de acceso
-que o correo). Linguaxe sinxela: nos textos, a frase de paso chámase **«contrasinal»**. Textos da versión 1 en
+que o correo). Linguaxe sinxela: nos textos, a frase de paso chámase **«contrasinal»** e a chave de recuperación, **«código de recuperación»** («clave» confundiríase co contrasinal en boa parte de América). Textos da versión 1 en
 `apps/mobile/src/lib/vaultQuiz.ts`, na **orde de uso da app** (entrar, ver os datos, recuperalos); a do PIN
 substitúe á do contrasinal cando exista:
 
@@ -98,7 +98,7 @@ substitúe á do contrasinal cando exista:
    ese correo non podo entrar** ✔ / Chamando aos responsables de Kinotest.
 2. **Para que serve o teu contrasinal?** Para entrar en Kinotest / **Para ver os datos dos teus pacientes** ✔ / Para
    cambiar o teu correo.
-3. **Esqueciches o contrasinal e perdiches a clave de recuperación. Que pasa cos datos dos teus pacientes?** Kinotest
+3. **Esqueciches o contrasinal e perdiches o código de recuperación. Que pasa cos datos dos teus pacientes?** Kinotest
    pode recuperalos / Recupéranse cunha ligazón nova ao correo / **Pérdense para sempre, sen remedio** ✔
 
 ## Exportar e importar a información da conta
@@ -150,10 +150,10 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 
 ## Fases e estimación
 1. Núcleo criptográfico, formatos e tests (1 semana). **Feito**: `packages/crypto` (ver `docs/decisions.md`).
-2. Frase de paso (con esperas e borrado), clave de recuperación, comprobación periódica e tres preguntas (1 semana).
+2. Frase de paso (con esperas e borrado), código de recuperación, comprobación periódica e tres preguntas (1 semana).
 3. API: bloques cifrados, `KeyWrap`, versións e 409 (4–5 días). **Feito**: `/api/me/vault` (ver `docs/decisions.md`).
 4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas). **Feito o
-   desbloqueo**: configuración (preguntas, frase de paso e clave de recuperación), desbloqueo e bloqueo por inactividade
+   desbloqueo**: configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
    e entre pestanas (ver `docs/decisions.md`). As pantallas sobre os datos descifrados van no paso 5.
 5. Exportar e importar (4–5 días).
 6. Passkey con PRF (3–4 días).
@@ -168,5 +168,3 @@ Total aproximado: 7–9 semanas, sen a revisión externa.
 2. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
 3. **Varios identificadores** (segundo correo, teléfono): cando.
 4. **Palabra de confirmación:** confirmar que a app escolle unha ao chou da lista cada vez, e a lista definitiva.
-5. **«Código de recuperación»** en lugar de «clave de recuperación»: onde «clave» quere dicir contrasinal (Chile,
-   Arxentina, Venezuela, Colombia, Perú) poden confundirse.
