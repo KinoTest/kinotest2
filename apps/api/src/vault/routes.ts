@@ -79,7 +79,7 @@ vaultRouter.delete('/wraps/:kind{/:ref}', async (req: Request<{ kind: string; re
   if (!wraps.some((w) => w.kind === kind && w.ref === ref)) return void notFound(res)
   const rest = wraps.filter((w) => !(w.kind === kind && w.ref === ref)).map((w) => w.kind)
   if (!hasRequiredWraps(rest))
-    return void conflict(res, 'Ten que quedar a clave de recuperación e unha frase de paso ou passkey')
+    return void conflict(res, 'Ten que quedar o código de recuperación e unha frase de paso ou passkey')
   await repo.deleteWrap(userId, kind, ref)
   res.status(204).end()
 })

@@ -1,0 +1,69 @@
+import { CryptoError, decryptRecord, encryptRecord, type Argon2Params } from '@kinotest/crypto'
+import type { VaultState } from '@kinotest/shared'
+import { describe, expect, it } from 'vitest'
+import { importMasterKey, openWithRecoveryKey, passphraseWrap, prepareSetup, unlockWithPassphrase } from './vaultCrypto.ts'
+import { isIdle } from './vaultKey.ts'
+
+const FAST: Argon2Params = { memoryKiB: 64, iterations: 1, parallelism: 1 }
+
+/** What GET /api/me/vault would return after saving this setup. */
+async function setupState() {
+  const prepared = await prepareSetup('unha frase longa de proba', FAST)
+  const state: Extract<VaultState, { setup: true }> = {
+    setup: true,
+    quizVersion: 1,
+    recoveryCheckedAt: new Date().toISOString(),
+    wraps: prepared.wraps.map((w) => ({
+      kind: w.kind,
+      ref: w.ref ?? '',
+      wrapped: w.wrapped,
+      salt: w.salt ?? null,
+      params: w.params ?? null,
+      createdAt: new Date().toISOString(),
+    })),
+  }
+  return { ...prepared, state }
+}
+
+describe('vault setup and unlock', () => {
+  it('prepares a passphrase copy and a recovery copy', async () => {
+    const { wraps, recoveryText } = await setupState()
+    expect(wraps.map((w) => w.kind)).toEqual(['passphrase', 'recovery'])
+    expect(wraps[0]).toMatchObject({ params: FAST })
+    expect(recoveryText).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){6}$/)
+  })
+
+  it('the passphrase and the recovery key open the same master key', async () => {
+    const { state, key, recoveryText } = await setupState()
+    const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
+    const byPass = await unlockWithPassphrase(state, 'unha frase longa de proba')
+    const byRecovery = await importMasterKey(await openWithRecoveryKey(state, recoveryText.toLowerCase().replace(/-/g, ' ')))
+    expect(await decryptRecord(byPass, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    expect(await decryptRecord(byRecovery, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+  })
+
+  it('a wrong passphrase or recovery key fails with CryptoError', async () => {
+    const { state } = await setupState()
+    await expect(unlockWithPassphrase(state, 'outra frase longa')).rejects.toMatchObject({ code: 'decrypt' })
+    const other = (await setupState()).recoveryText
+    await expect(openWithRecoveryKey(state, other)).rejects.toMatchObject({ code: 'decrypt' })
+    await expect(openWithRecoveryKey(state, 'curta')).rejects.toBeInstanceOf(CryptoError)
+  })
+
+  it('after the recovery key, a new passphrase replaces the old one', async () => {
+    const { state, key, recoveryText } = await setupState()
+    const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
+    const raw = await openWithRecoveryKey(state, recoveryText)
+    const wrap = await passphraseWrap(raw, 'outra frase longa nova', FAST)
+    const next = { ...state, wraps: state.wraps.map((w) => (w.kind === 'passphrase' ? { ...w, ...wrap, salt: wrap.salt!, params: wrap.params! } : w)) }
+    expect(await decryptRecord(await unlockWithPassphrase(next, 'outra frase longa nova'), 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    await expect(unlockWithPassphrase(next, 'unha frase longa de proba')).rejects.toMatchObject({ code: 'decrypt' })
+  })
+})
+
+describe('inactivity', () => {
+  it('locks at the limit, not before', () => {
+    expect(isIdle(4 * 60_000, 5 * 60_000)).toBe(false)
+    expect(isIdle(5 * 60_000, 5 * 60_000)).toBe(true)
+  })
+})

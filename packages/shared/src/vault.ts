@@ -46,7 +46,7 @@ export const keyWrapSchema = z
     message: 'A frase de paso e o PIN levan sal e parámetros; o resto, non',
   })
   .refine((w) => (w.kind === 'passphrase' || w.kind === 'recovery') === (w.ref === ''), {
-    message: 'A frase de paso e a clave de recuperación non levan ref; a passkey e o PIN, si',
+    message: 'A frase de paso e o código de recuperación non levan ref; a passkey e o PIN, si',
   })
 export type KeyWrapInput = z.input<typeof keyWrapSchema>
 
@@ -58,7 +58,7 @@ export const hasRequiredWraps = (kinds: KeyWrapKind[]): boolean =>
 export const vaultSetupSchema = z
   .object({ wraps: z.array(keyWrapSchema).min(2).max(20), quizVersion: z.int().min(1) })
   .refine((v) => hasRequiredWraps(v.wraps.map((w) => w.kind)), {
-    message: 'Fan falta a clave de recuperación e unha frase de paso ou passkey',
+    message: 'Fan falta o código de recuperación e unha frase de paso ou passkey',
   })
 export type VaultSetupInput = z.input<typeof vaultSetupSchema>
 

@@ -1,6 +1,7 @@
 import type { Session } from '@kinotest/shared'
 import { useSyncExternalStore } from 'react'
 import { API_URL } from './api.ts'
+import { lockVault } from './vaultKey.ts'
 
 const KEY = 'kinotest.session'
 
@@ -38,6 +39,7 @@ const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
 function setSession(next: Session | null): void {
+  if (!next) lockVault() // signing out (or a session that ended) forgets the master key
   session = next
   storage.save(next)
   emit()
@@ -47,6 +49,7 @@ function setSession(next: Session | null): void {
 window.addEventListener('storage', (e) => {
   if (e.key === KEY) {
     session = storage.load()
+    if (!session) lockVault()
     emit()
   }
 })

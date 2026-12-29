@@ -18,6 +18,12 @@ describe('recovery key', () => {
     }
   })
 
+  it('ignores invisible characters and dash variants pasted along', async () => {
+    const { bytes, text } = await generateRecoveryKey()
+    expect(await parseRecoveryKey(text.replace(/-/g, '-\u200b'))).toEqual(bytes)
+    expect(await parseRecoveryKey(`\ufeff${text.replace(/-/g, '\u2013')}`)).toEqual(bytes)
+  })
+
   it('detects a mistyped character', async () => {
     const { text } = await generateRecoveryKey()
     let caught = 0

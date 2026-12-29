@@ -52,16 +52,21 @@ export async function generateRecoveryKey(): Promise<{ bytes: Bytes; text: strin
 }
 
 /**
- * Reads a recovery key as typed: case, spaces and dashes do not matter, and O / I / L count as 0 / 1 / 1.
+ * Reads a recovery key as typed or pasted: case, spaces, dashes and invisible characters do not matter, and O / I / L count as 0 / 1 / 1.
  * Throws CryptoError `format` (wrong length or characters) or `checksum` (a mistyped character).
  */
 export async function parseRecoveryKey(input: string): Promise<Bytes> {
-  const text = input.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')
-  if (text.length !== CHARS) throw new CryptoError('format', `A clave de recuperación ten ${CHARS} caracteres`)
-  if ([...text].some((c) => !ALPHABET.includes(c))) throw new CryptoError('format', 'Carácter non válido na clave')
+  // Also invisible characters and dash variants, which copying from a screen or a document can bring along.
+  const text = input
+    .toUpperCase()
+    .replace(/[\s\-\u2010-\u2015\u2212\u200b-\u200d\u2060\ufeff]/g, '')
+    .replace(/O/g, '0')
+    .replace(/[IL]/g, '1')
+  if (text.length !== CHARS) throw new CryptoError('format', `O código de recuperación ten ${CHARS} caracteres`)
+  if ([...text].some((c) => !ALPHABET.includes(c))) throw new CryptoError('format', 'Carácter non válido no código')
   const all = decode(text, RECOVERY_KEY_BYTES + 1)
-  if (!all) throw new CryptoError('checksum', 'A clave de recuperación non é correcta')
+  if (!all) throw new CryptoError('checksum', 'O código de recuperación non é correcto')
   const bytes = all.slice(0, RECOVERY_KEY_BYTES)
-  if ((await checksum(bytes)) !== all[RECOVERY_KEY_BYTES]) throw new CryptoError('checksum', 'A clave de recuperación non é correcta')
+  if ((await checksum(bytes)) !== all[RECOVERY_KEY_BYTES]) throw new CryptoError('checksum', 'O código de recuperación non é correcto')
   return bytes
 }

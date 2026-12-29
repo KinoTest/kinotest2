@@ -1,5 +1,6 @@
 import {
   IonButton,
+  IonButtons,
   IonContent,
   IonFab,
   IonFabButton,
@@ -19,10 +20,11 @@ import {
   useIonToast,
   useIonViewWillEnter,
 } from '@ionic/react'
-import { add } from 'ionicons/icons'
+import { add, lockClosedOutline } from 'ionicons/icons'
 import { useCallback, useMemo, useState } from 'react'
 import PageTitle from '../components/PageTitle.tsx'
 import { alertTitleIcon } from '../lib/titleIcons.ts'
+import { lockVault } from '../lib/vaultKey.ts'
 import { filterPatients, patientUrl } from '../lib/patientList.ts'
 import { createPatient, listPatients, type PatientSummary } from '../lib/patients.ts'
 
@@ -90,6 +92,11 @@ export default function Patients() {
       <IonHeader>
         <IonToolbar>
           <PageTitle kind="patient">Os meus pacientes</PageTitle>
+          <IonButtons slot="end">
+            <IonButton aria-label="Bloquear os datos" onClick={lockVault}>
+              <IonIcon slot="icon-only" icon={lockClosedOutline} />
+            </IonButton>
+          </IonButtons>
         </IonToolbar>
         {state.status === 'ready' && state.items.length > 0 && (
           <IonToolbar>
