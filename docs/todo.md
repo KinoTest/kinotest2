@@ -69,6 +69,8 @@ esta sección.
   palabra de confirmación).
 - [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
   a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
+- [ ] App, paso 5 do plan de cifrado: ao bloquear, os datos descifrados non poden quedar nas páxinas que Ionic deixa
+  montadas (gardalos nunha caché central que se baleira ao bloquear).
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves pérdense para sempre, sen remedio;
   e as súas obrigas ao exportar sen cifrar.
 

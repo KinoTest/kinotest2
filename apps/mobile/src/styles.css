@@ -278,3 +278,44 @@ ion-item.selected h2 {
 .markdown.tappable:focus-visible {
   outline: 2px solid var(--ion-color-primary, #0054e9);
 }
+
+/* Layer over the Patients section while the data is locked (components/VaultGate.tsx). */
+.vault-gate {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px 24px;
+  background: var(--ion-background-color, #fff);
+  color: var(--ion-text-color, #000);
+}
+.vault-panel {
+  width: 100%;
+  max-width: 480px;
+}
+.vault-panel ion-list {
+  margin-inline: 0;
+}
+.vault-step,
+.vault-hint {
+  color: var(--ion-color-medium);
+  font-size: 0.9em;
+}
+.vault-answer::part(label) {
+  white-space: normal; /* long answers wrap instead of ending in an ellipsis */
+}
+.vault-key {
+  font-family: ui-monospace, monospace;
+  font-size: 1.15em;
+  letter-spacing: 0.05em;
+  text-align: center;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--ion-color-step-50, #f2f2f2);
+  user-select: all;
+}
