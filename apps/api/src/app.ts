@@ -21,6 +21,7 @@ app.use('/api', (_req, res, next) => {
 // the global parser, which skips a body that is already parsed.
 app.use('/api/content', express.json({ limit: '2mb' }))
 app.use('/api/me/patients', express.json({ limit: '512kb' })) // notes: long Markdown
+app.use('/api/me/vault', express.json({ limit: '4mb' })) // encrypted sessions: notes and remedy copies, in base64url
 app.use(express.json())
 
 app.get('/health', (_req, res) => {

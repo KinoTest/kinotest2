@@ -26,6 +26,8 @@ model User {
   assignments     TherapyAssignment[] @relation("AssignedTo")
   assignmentsMade TherapyAssignment[] @relation("AssignedBy")
   patients        Patient[]
+  vault           Vault?
+  vaultPatients   VaultPatient[]
 }
 
 // Magic-link token (single use). Only the hash is stored. The user is created on verify.
@@ -120,6 +122,74 @@ model TherapySession {
   remedies  Json     @default("[]")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([patientId, date])
+}
+
+
+// --- End-to-end encryption (docs/plan-cifrado.md) ---
+// The API only stores encrypted blocks (@kinotest/crypto) and the wrapped copies of each therapist's master key:
+// it cannot read patients or sessions. Alongside Patient / TherapySession until the app moves over.
+
+enum KeyWrapKind {
+  passphrase
+  prf
+  recovery
+  pin
+}
+
+// One per therapist, created at the first setup.
+model Vault {
+  userId            String    @id
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizVersion       Int // version of the quiz texts the therapist answered at setup
+  quizAnsweredAt    DateTime
+  recoveryCheckedAt DateTime // last time the recovery key was set up or checked (periodic check)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  wraps             KeyWrap[]
+}
+
+// A wrapped copy of the master key. `ref` names the instance (passkey credential id, PIN device) or is ''.
+model KeyWrap {
+  id        String      @id @default(uuid())
+  userId    String
+  vault     Vault       @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  kind      KeyWrapKind
+  ref       String      @default("")
+  wrapped   String
+  salt      String? // Argon2id (passphrase, PIN)
+  params    Json? // Argon2id parameters
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([userId, kind, ref])
+}
+
+// An encrypted patient. The id comes from the app (the encrypted block is bound to it).
+model VaultPatient {
+  id          String         @id
+  therapistId String
+  therapist   User           @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  data        String
+  version     Int            @default(1)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  sessions    VaultSession[]
+
+  @@index([therapistId])
+}
+
+// An encrypted session. Only the date is in clear, so the API can order and page.
+model VaultSession {
+  id        String       @id
+  patientId String
+  patient   VaultPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  date      DateTime     @db.Date
+  data      String
+  version   Int          @default(1)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   @@index([patientId, date])
 }

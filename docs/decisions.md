@@ -98,6 +98,14 @@ Decisións vixentes de deseño e infraestrutura. Actualizar cando cambie algo; o
 - Clave de recuperación: 128 bits + 1 byte de comprobación (SHA-256) en **Base32 de Crockford**, 7 grupos de 4 (`XXXX-XXXX-…`). Ao lela dan igual maiúsculas, espazos e guións, e O / I / L len como 0 / 1 / 1; un erro tecleado detéctase (`checksum`) salvo 1 de cada 256 veces, e entón falla o descifrado.
 - Erros: `CryptoError` con `code` `format`, `decrypt` (chave incorrecta ou datos alterados: AES-GCM non os distingue) ou `checksum`.
 
+## Datos cifrados na API (`apps/api/src/vault/`)
+- **`/api/me/vault`** (só `requireAuth`), ao lado das rutas en claro de pacientes e sesións ata que a app se pase (paso 6 do plan: retirar as vellas). Contrato en `packages/shared/src/vault.ts`. A API garda e devolve os bloques de `packages/crypto` tal cal: só comproba a forma (`r1.…`, `w1.…`, ata `MAX_SEALED_LENGTH`) e o corpo admite ata 4 MB.
+- Modelos: `Vault` (un por terapeuta: versión e data das preguntas, `recoveryCheckedAt`), `KeyWrap` (`kind` `passphrase | prf | recovery | pin`, `ref` (id da passkey ou do dispositivo do PIN, `''` na frase de paso e na clave de recuperación; único por `userId` + `kind` + `ref`), `wrapped`, e `salt` / `params` de Argon2id na frase de paso e no PIN), `VaultPatient` e `VaultSession` (`data` cifrado, `version`; a sesión garda en claro **só a data**).
+- **Os `id` de pacientes e sesións xéraos a app** (UUID): o bloque vai ligado ao seu `id`, así que ten que existir antes de cifrar. Un `id` repetido dá 409, tamén entre terapeutas.
+- Chaves: `GET /` (`{ setup: false }` ou o estado coas copias envoltas), `POST /setup` (unha vez; esixe a clave de recuperación e unha frase de paso ou passkey, `hasRequiredWraps`), `PUT /wraps` (engade ou substitúe; unha clave de recuperación nova conta como comprobada), `DELETE /wraps/:kind{/:ref}` (409 se non quedaría a clave de recuperación e unha frase de paso ou passkey) e `POST /recovery-check`.
+- Pacientes e sesións: `GET/POST /patients`, `GET/PUT/DELETE /patients/:id` e o mesmo en `/patients/:patientId/sessions[/:id]`. `PUT` leva a `version` que leu a app: se cambiou entremedias, **409** coa versión actual; se non, a API incrementa a versión. A lista de pacientes vai por data de creación (a orde por nome faina a app); as sesións, da máis recente á máis antiga. Borrar un paciente borra as súas sesións.
+- **Pendente:** para cambiar ou borrar copias envoltas, esixir unha proba de que se ten a chave mestra (agora chega cun token de acceso: quen o roube non pode ler os datos, pero podería borrar copias ou substituílas).
+
 ## Interface (tres partes)
 1. App do terapeuta: **web (PWA)**. As apps Android/iOS con Capacitor están postergadas (Android chegou a APK de proba contra Staging; ver «App Android (Capacitor)»).
 2. Panel web privado para o propietario da plataforma.
