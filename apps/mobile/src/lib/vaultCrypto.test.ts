@@ -1,7 +1,7 @@
 import { CryptoError, decryptRecord, encryptRecord, type Argon2Params } from '@kinotest/crypto'
 import type { VaultState } from '@kinotest/shared'
 import { describe, expect, it } from 'vitest'
-import { prepareSetup, unlockWithPassphrase, unlockWithRecoveryKey } from './vaultCrypto.ts'
+import { importMasterKey, openWithRecoveryKey, passphraseWrap, prepareSetup, unlockWithPassphrase } from './vaultCrypto.ts'
 import { isIdle } from './vaultKey.ts'
 
 const FAST: Argon2Params = { memoryKiB: 64, iterations: 1, parallelism: 1 }
@@ -37,7 +37,7 @@ describe('vault setup and unlock', () => {
     const { state, key, recoveryText } = await setupState()
     const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
     const byPass = await unlockWithPassphrase(state, 'unha frase longa de proba')
-    const byRecovery = await unlockWithRecoveryKey(state, recoveryText.toLowerCase().replace(/-/g, ' '))
+    const byRecovery = await importMasterKey(await openWithRecoveryKey(state, recoveryText.toLowerCase().replace(/-/g, ' ')))
     expect(await decryptRecord(byPass, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
     expect(await decryptRecord(byRecovery, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
   })
@@ -46,8 +46,18 @@ describe('vault setup and unlock', () => {
     const { state } = await setupState()
     await expect(unlockWithPassphrase(state, 'outra frase longa')).rejects.toMatchObject({ code: 'decrypt' })
     const other = (await setupState()).recoveryText
-    await expect(unlockWithRecoveryKey(state, other)).rejects.toMatchObject({ code: 'decrypt' })
-    await expect(unlockWithRecoveryKey(state, 'curta')).rejects.toBeInstanceOf(CryptoError)
+    await expect(openWithRecoveryKey(state, other)).rejects.toMatchObject({ code: 'decrypt' })
+    await expect(openWithRecoveryKey(state, 'curta')).rejects.toBeInstanceOf(CryptoError)
+  })
+
+  it('after the recovery key, a new passphrase replaces the old one', async () => {
+    const { state, key, recoveryText } = await setupState()
+    const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
+    const raw = await openWithRecoveryKey(state, recoveryText)
+    const wrap = await passphraseWrap(raw, 'outra frase longa nova', FAST)
+    const next = { ...state, wraps: state.wraps.map((w) => (w.kind === 'passphrase' ? { ...w, ...wrap, salt: wrap.salt!, params: wrap.params! } : w)) }
+    expect(await decryptRecord(await unlockWithPassphrase(next, 'outra frase longa nova'), 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    await expect(unlockWithPassphrase(next, 'unha frase longa de proba')).rejects.toMatchObject({ code: 'decrypt' })
   })
 })
 

@@ -319,3 +319,10 @@ ion-item.selected h2 {
   background: var(--ion-color-step-50, #f2f2f2);
   user-select: all;
 }
+.vault-list {
+  padding-inline-start: 20px;
+  line-height: 1.5;
+}
+.vault-list li + li {
+  margin-top: 6px;
+}

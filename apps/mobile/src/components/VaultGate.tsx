@@ -86,7 +86,7 @@ export default function VaultGate() {
   else body = <VaultUnlock state={load.state} />
 
   return (
-    <div className="vault-gate" style={{ bottom }} role="dialog" aria-modal="true" aria-label="Datos dos pacientes">
+    <div className="vault-gate" style={{ bottom }} role="dialog" aria-modal="true" aria-label="Datos protexidos dos pacientes">
       {body}
     </div>
   )

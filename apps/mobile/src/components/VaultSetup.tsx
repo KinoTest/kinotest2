@@ -14,16 +14,18 @@ import {
 } from '@ionic/react'
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../lib/session.ts'
-import { MIN_PASSPHRASE, prepareSetup, saveSetup } from '../lib/vault.ts'
+import { prepareSetup, saveSetup } from '../lib/vault.ts'
 import { unlockVault } from '../lib/vaultKey.ts'
 import { QUIZ, QUIZ_VERSION } from '../lib/vaultQuiz.ts'
+import NewPassphraseForm, { passphraseHint } from './NewPassphraseForm.tsx'
 
+type Prepared = { recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }
 type Step =
   | { name: 'intro' }
   | { name: 'quiz'; index: number }
   | { name: 'passphrase' }
-  | { name: 'recovery'; recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }
-  | { name: 'confirm'; recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }
+  | ({ name: 'recovery' } & Prepared)
+  | ({ name: 'confirm' } & Prepared)
 
 type Props = { onDone: () => void }
 
@@ -43,9 +45,9 @@ function download(text: string) {
     '',
     text,
     '',
-    'Abre os datos dos teus pacientes se esqueces a frase de paso.',
-    'Gárdaa nun lugar seguro e distinto da conta do teu correo. Sen ela e sen a frase de paso,',
-    'os datos pérdense para sempre, sen remedio.',
+    'Se esqueces o contrasinal, esta clave permíteche ver de novo os datos dos teus pacientes.',
+    'Gárdaa nun lugar seguro, mellor nun sitio distinto do teu correo.',
+    'Se perdes o contrasinal e esta clave, os datos pérdense para sempre, sen remedio.',
   ].join('\n')
   const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: 'kinotest-clave-recuperacion.txt' })
@@ -54,15 +56,14 @@ function download(text: string) {
 }
 
 /**
- * First setup of the encryption: the three questions, the passphrase and the recovery key, which has to be typed
- * again before anything is saved. Nothing reaches the API until the end (docs/plan-cifrado.md).
+ * First setup of the encryption: a short explanation, the three questions, the password («contrasinal») and the
+ * recovery key, which has to be typed again before anything is saved. Nothing reaches the API until the end.
+ * Plain words and short sentences (docs/plan-cifrado.md).
  */
 export default function VaultSetup({ onDone }: Props) {
   const [step, setStep] = useState<Step>({ name: 'intro' })
   const [answer, setAnswer] = useState<number | null>(null)
   const [wrong, setWrong] = useState(false)
-  const [pass, setPass] = useState('')
-  const [pass2, setPass2] = useState('')
   const [saved, setSaved] = useState(false)
   const [typed, setTyped] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -73,13 +74,25 @@ export default function VaultSetup({ onDone }: Props) {
     return (
       <div className="vault-panel">
         <h2>Protexe os datos dos teus pacientes</h2>
-        <p>
-          Os datos dos teus pacientes gárdanse cifrados: só se poden abrir coas túas chaves. Nin sequera os responsables
-          de Kinotest poden lelos.
-        </p>
-        <p>Antes de empezar, responde tres preguntas e crea a túa frase de paso e a túa clave de recuperación.</p>
+        <p>Só ti poderás ver os datos dos teus pacientes. Nin sequera Kinotest pode velos.</p>
+        <p>Así funciona:</p>
+        <ul className="vault-list">
+          <li>
+            <strong>Para entrar</strong> en Kinotest, recibes unha ligazón no teu correo.
+          </li>
+          <li>
+            <strong>Para ver os datos</strong> dos pacientes, usas o teu contrasinal.
+          </li>
+          <li>
+            <strong>Se esqueces o contrasinal</strong>, usas a clave de recuperación que che daremos agora.
+          </li>
+          <li>
+            <strong>Se perdes os dous</strong>, os datos pérdense para sempre.
+          </li>
+        </ul>
+        <p>Antes de crear o contrasinal, responde tres preguntas curtas para comprobar que está todo claro.</p>
         <IonButton expand="block" onClick={() => setStep({ name: 'quiz', index: 0 })}>
-          Empezar
+          Comezar
         </IonButton>
       </div>
     )
@@ -117,7 +130,7 @@ export default function VaultSetup({ onDone }: Props) {
         </IonList>
         {wrong && (
           <IonText color="danger">
-            <p>Non é esa. {q.explanation} Téntao de novo.</p>
+            <p>Non é esa. {q.explanation} Proba outra vez.</p>
           </IonText>
         )}
         <IonButton expand="block" disabled={answer === null} onClick={next}>
@@ -127,71 +140,26 @@ export default function VaultSetup({ onDone }: Props) {
     )
   }
 
-  if (step.name === 'passphrase') {
-    const tooShort = pass.length < MIN_PASSPHRASE
-    const submit = async (e: FormEvent) => {
-      e.preventDefault()
-      if (tooShort || pass !== pass2 || busy) return
-      setBusy(true)
-      try {
-        setStep({ name: 'recovery', ...(await prepareSetup(pass)) })
-        setPass('')
-        setPass2('')
-      } catch {
-        setError('Non se puido preparar o cifrado. Téntao de novo.')
-      }
-      setBusy(false)
-    }
+  if (step.name === 'passphrase')
     return (
-      <form className="vault-panel" onSubmit={(e) => void submit(e)}>
-        <h2>A túa frase de paso</h2>
-        <p>
-          Abre os datos dos teus pacientes en calquera dispositivo. Usa polo menos {MIN_PASSPHRASE} caracteres: varias
-          palabras son máis fáciles de lembrar ca un contrasinal curto.
-        </p>
-        <IonList inset>
-          <IonItem>
-            <IonInput
-              label="Frase de paso"
-              labelPlacement="stacked"
-              type="password"
-              autocomplete="new-password"
-              value={pass}
-              onIonInput={(e) => setPass(String(e.detail.value ?? ''))}
-            />
-          </IonItem>
-          <IonItem>
-            <IonInput
-              label="Repítea"
-              labelPlacement="stacked"
-              type="password"
-              autocomplete="new-password"
-              value={pass2}
-              onIonInput={(e) => setPass2(String(e.detail.value ?? ''))}
-            />
-          </IonItem>
-        </IonList>
-        {pass && tooShort && <p className="vault-hint">Faltan {MIN_PASSPHRASE - pass.length} caracteres.</p>}
-        {pass2 && pass !== pass2 && <p className="vault-hint">As dúas frases non coinciden.</p>}
-        {error && (
-          <IonText color="danger">
-            <p>{error}</p>
-          </IonText>
-        )}
-        <IonButton type="submit" expand="block" disabled={tooShort || pass !== pass2 || busy}>
-          {busy ? <IonSpinner name="crescent" /> : 'Seguinte'}
-        </IonButton>
-      </form>
+      <NewPassphraseForm
+        title="Crea o teu contrasinal"
+        submitLabel="Seguinte"
+        error="Non se puido preparar. Téntao de novo."
+        onSubmit={async (passphrase) => setStep({ name: 'recovery', ...(await prepareSetup(passphrase)) })}
+      >
+        <p>Con el verás os datos dos teus pacientes en calquera dispositivo.</p>
+        {passphraseHint}
+      </NewPassphraseForm>
     )
-  }
 
   if (step.name === 'recovery')
     return (
       <div className="vault-panel">
-        <h2>A túa clave de recuperación</h2>
+        <h2>Garda a túa clave de recuperación</h2>
         <p>
-          Se esqueces a frase de paso, esta clave é a única forma de abrir os datos. Gárdaa nun lugar seguro e distinto
-          da conta do teu correo: descárgaa, imprímea ou cópiaa no teu xestor de contrasinais.
+          Se algún día esqueces o contrasinal, con esta clave poderás ver de novo os datos. Gárdaa nun lugar seguro:
+          descárgaa, imprímea ou anótaa. Mellor nun sitio distinto do teu correo.
         </p>
         {/* Breaks only after a dash, never inside a group (copying still gives the plain text: see Copiar). */}
         <p className="vault-key">{step.recoveryText.replace(/-/g, '-\u200b')}</p>
@@ -210,7 +178,7 @@ export default function VaultSetup({ onDone }: Props) {
           Copiar
         </IonButton>
         <IonText color="danger">
-          <p>Sen a frase de paso e sen esta clave, os datos dos teus pacientes pérdense para sempre, sen remedio.</p>
+          <p>Se perdes o contrasinal e esta clave, os datos dos teus pacientes pérdense para sempre, sen remedio.</p>
         </IonText>
         <IonItem lines="none">
           <IonCheckbox checked={saved} onIonChange={(e) => setSaved(e.detail.checked)} labelPlacement="end" justify="start">
@@ -229,7 +197,7 @@ export default function VaultSetup({ onDone }: Props) {
     setBusy(true)
     setError(null)
     if (!(await sameKey(typed, step.recoveryText))) {
-      setError('Non coincide coa clave que se mostrou. Revísaa.')
+      setError('Non é igual á clave que che demos. Revísaa.')
       setBusy(false)
       return
     }
@@ -247,8 +215,8 @@ export default function VaultSetup({ onDone }: Props) {
 
   return (
     <form className="vault-panel" onSubmit={(e) => void confirm(e)}>
-      <h2>Confirma a clave de recuperación</h2>
-      <p>Escríbea tal como a gardaches, para comprobar que está ben.</p>
+      <h2>Escribe a clave de recuperación</h2>
+      <p>Escríbea tal como a gardaches. Así comprobamos que está ben.</p>
       <IonList inset>
         <IonItem>
           <IonInput

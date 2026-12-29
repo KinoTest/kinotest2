@@ -71,6 +71,8 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - **Clave de recuperación obrigatoria** ao configurar o cifrado: móstrase, ofrécese descargala ou imprimila, e
   pídese escribila de novo para confirmar que se gardou. A app suxire gardala **nun sitio distinto da conta do correo
   de acceso** (se esa conta cae, caerían o acceso e a clave á vez).
+- **Despois de usar a clave de recuperación, hai que crear un contrasinal novo** antes de seguir; o anterior deixa de
+  funcionar.
 - Calquera forma de desbloqueo que funcione permite **xerar unha clave nova**: pídese desbloquear xusto antes, a
   copia envolta coa clave antiga bórrase e envíase un correo de aviso. Se se sospeita que a antiga foi usada, ademais
   renóvase a `MK`.
@@ -84,24 +86,19 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - O mesmo aviso aparece ao configurar o cifrado e nas condicións de uso.
 
 ## Inscrición: tres preguntas
-Ao entrar por primeira vez, na pantalla onde se configura o cifrado. Unha pregunta cada vez, con tres respostas; un
-erro non bloquea: explica o porqué e deixa intentalo de novo. O servidor garda a data e a **versión dos textos** (se
-cambian, pódense pedir de novo; por exemplo, cando haxa máis formas de acceso que o correo). Borrador (revisar con
-«Linguaxe e promesas» de `docs/decisions.md`):
+Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación curta** de como funciona. Unha pregunta
+cada vez, con tres respostas; un erro non bloquea: explica o porqué e deixa intentalo de novo. O servidor garda a data
+e a **versión dos textos** (se cambian, pódense pedir de novo; por exemplo, co PIN ou cando haxa máis formas de acceso
+que o correo). Linguaxe sinxela: nos textos, a frase de paso chámase **«contrasinal»**. Textos da versión 1 en
+`apps/mobile/src/lib/vaultQuiz.ts`, na **orde de uso da app** (entrar, ver os datos, recuperalos); a do PIN
+substitúe á do contrasinal cando exista:
 
-1. **Para que serve o teu PIN?**
-   - Para entrar en Kinotest desde calquera dispositivo.
-   - **Para abrir os datos dos teus pacientes neste dispositivo.** ✔
-   - Para recuperar os datos se perdes a clave de recuperación.
-2. **Como entrarás en Kinotest?**
-   - Co meu nome de usuaria e un contrasinal.
-   - **Cunha ligazón que chega ao meu correo. Se perdo o acceso a ese correo, non poderei entrar.** ✔
-   - Pedíndolle acceso aos responsables de Kinotest.
-3. **Se esqueces o PIN ou perdes o dispositivo e non tes a clave de recuperación, que pasa cos datos dos teus
-   pacientes?**
-   - Kinotest pode restablecelos.
-   - Recupéranse pedindo unha ligazón nova ao correo.
-   - **Pérdense para sempre, sen remedio.** ✔
+1. **Como entras en Kinotest?** Cun nome de usuario e un contrasinal / **Cunha ligazón que chega ao meu correo. Sen
+   ese correo non podo entrar** ✔ / Chamando aos responsables de Kinotest.
+2. **Para que serve o teu contrasinal?** Para entrar en Kinotest / **Para ver os datos dos teus pacientes** ✔ / Para
+   cambiar o teu correo.
+3. **Esqueciches o contrasinal e perdiches a clave de recuperación. Que pasa cos datos dos teus pacientes?** Kinotest
+   pode recuperalos / Recupéranse cunha ligazón nova ao correo / **Pérdense para sempre, sen remedio** ✔
 
 ## Exportar e importar a información da conta
 Faise na app, coa `MK` desbloqueada (o servidor só ten datos cifrados). Cubre tamén «exportar os datos dun terapeuta»
@@ -170,3 +167,5 @@ Total aproximado: 7–9 semanas, sen a revisión externa.
 2. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
 3. **Varios identificadores** (segundo correo, teléfono): cando.
 4. **Palabra de confirmación:** confirmar que a app escolle unha ao chou da lista cada vez, e a lista definitiva.
+5. **«Código de recuperación»** en lugar de «clave de recuperación»: onde «clave» quere dicir contrasinal (Chile,
+   Arxentina, Venezuela, Colombia, Perú) poden confundirse.

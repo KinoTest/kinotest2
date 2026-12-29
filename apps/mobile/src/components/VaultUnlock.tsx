@@ -1,25 +1,46 @@
-import { CryptoError } from '@kinotest/crypto'
+import { CryptoError, type Bytes } from '@kinotest/crypto'
 import type { VaultState } from '@kinotest/shared'
 import { IonButton, IonInput, IonItem, IonList, IonSpinner, IonText } from '@ionic/react'
-import { useState, type FormEvent } from 'react'
-import { hasPassphrase, unlockWithPassphrase, unlockWithRecoveryKey } from '../lib/vault.ts'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  hasPassphrase,
+  importMasterKey,
+  openWithRecoveryKey,
+  passphraseWrap,
+  putWrap,
+  unlockWithPassphrase,
+  wipe,
+} from '../lib/vault.ts'
 import { unlockVault } from '../lib/vaultKey.ts'
+import NewPassphraseForm, { passphraseHint } from './NewPassphraseForm.tsx'
 
 type Props = { state: Extract<VaultState, { setup: true }> }
+type Mode = 'passphrase' | 'recovery' | 'newPassphrase'
 
-const message = (err: unknown, mode: 'passphrase' | 'recovery') => {
+const message = (err: unknown, mode: Mode) => {
   if (err instanceof CryptoError && err.code === 'decrypt')
-    return mode === 'passphrase' ? 'A frase de paso non é correcta.' : 'Esa non é a túa clave de recuperación.'
-  if (err instanceof CryptoError) return 'Revisa a clave: ten 28 caracteres en grupos de catro.'
-  return 'Non se puido desbloquear. Téntao de novo.'
+    return mode === 'passphrase' ? 'O contrasinal non é correcto.' : 'Esa non é a túa clave de recuperación.'
+  if (err instanceof CryptoError) return 'Revisa a clave: son 28 letras e números, en grupos de catro.'
+  return 'Non se puido abrir. Téntao de novo.'
 }
 
-/** Opens the patients' data with the passphrase or, if forgotten, with the recovery key. */
+/**
+ * Opens the patients' data with the password or, if forgotten, with the recovery key. After the recovery key the
+ * therapist has to choose a new password before going on (the old one stops working).
+ */
 export default function VaultUnlock({ state }: Props) {
-  const [mode, setMode] = useState<'passphrase' | 'recovery'>(hasPassphrase(state) ? 'passphrase' : 'recovery')
+  const [mode, setMode] = useState<Mode>(hasPassphrase(state) ? 'passphrase' : 'recovery')
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // The raw master key between the recovery key and the new password: only in memory, wiped as soon as possible.
+  const raw = useRef<Bytes | null>(null)
+  useEffect(
+    () => () => {
+      if (raw.current) wipe(raw.current)
+    },
+    [],
+  )
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -27,14 +48,42 @@ export default function VaultUnlock({ state }: Props) {
     setBusy(true)
     setError(null)
     try {
-      unlockVault(mode === 'passphrase' ? await unlockWithPassphrase(state, value) : await unlockWithRecoveryKey(state, value))
+      if (mode === 'passphrase') unlockVault(await unlockWithPassphrase(state, value))
+      else {
+        raw.current = await openWithRecoveryKey(state, value)
+        setValue('')
+        setMode('newPassphrase')
+      }
     } catch (err) {
       setError(message(err, mode))
-      setBusy(false)
     }
+    setBusy(false)
   }
 
-  const switchTo = (next: 'passphrase' | 'recovery') => {
+  const saveNewPassphrase = async (passphrase: string) => {
+    const bytes = raw.current
+    if (!bytes) throw new Error('Sen chave')
+    await putWrap(await passphraseWrap(bytes, passphrase))
+    const key = await importMasterKey(bytes)
+    wipe(bytes)
+    raw.current = null
+    unlockVault(key)
+  }
+
+  if (mode === 'newPassphrase')
+    return (
+      <NewPassphraseForm
+        title="Crea un contrasinal novo"
+        submitLabel="Gardar e entrar"
+        error="Non se puido gardar o contrasinal. Téntao de novo."
+        onSubmit={saveNewPassphrase}
+      >
+        <p>A clave de recuperación é correcta. Agora crea un contrasinal novo: o anterior deixa de funcionar.</p>
+        {passphraseHint}
+      </NewPassphraseForm>
+    )
+
+  const switchTo = (next: Mode) => {
     setMode(next)
     setValue('')
     setError(null)
@@ -42,16 +91,16 @@ export default function VaultUnlock({ state }: Props) {
 
   return (
     <form className="vault-panel" onSubmit={(e) => void submit(e)}>
-      <h2>Datos bloqueados</h2>
+      <h2>Datos protexidos</h2>
       <p>
         {mode === 'passphrase'
-          ? 'Os datos dos teus pacientes van cifrados. Escribe a túa frase de paso para abrilos.'
-          : 'Escribe a túa clave de recuperación (28 caracteres, en grupos de catro).'}
+          ? 'Escribe o teu contrasinal para ver os datos dos teus pacientes.'
+          : 'Escribe a túa clave de recuperación. Son 28 letras e números, en grupos de catro.'}
       </p>
       <IonList inset>
         <IonItem>
           <IonInput
-            label={mode === 'passphrase' ? 'Frase de paso' : 'Clave de recuperación'}
+            label={mode === 'passphrase' ? 'Contrasinal' : 'Clave de recuperación'}
             labelPlacement="stacked"
             type={mode === 'passphrase' ? 'password' : 'text'}
             autocomplete={mode === 'passphrase' ? 'current-password' : 'off'}
@@ -67,16 +116,16 @@ export default function VaultUnlock({ state }: Props) {
         </IonText>
       )}
       <IonButton type="submit" expand="block" disabled={!value || busy}>
-        {busy ? <IonSpinner name="crescent" /> : 'Desbloquear'}
+        {busy ? <IonSpinner name="crescent" /> : mode === 'passphrase' ? 'Abrir' : 'Seguinte'}
       </IonButton>
       {mode === 'passphrase' ? (
         <IonButton fill="clear" expand="block" onClick={() => switchTo('recovery')}>
-          Esquecín a frase de paso
+          Esquecín o contrasinal
         </IonButton>
       ) : (
         hasPassphrase(state) && (
           <IonButton fill="clear" expand="block" onClick={() => switchTo('passphrase')}>
-            Usar a frase de paso
+            Volver ao contrasinal
           </IonButton>
         )
       )}
