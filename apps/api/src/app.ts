@@ -12,6 +12,11 @@ export const app = express()
 
 app.set('trust proxy', 1)
 app.use(cors({ origin: env.CORS_ORIGINS.split(',').map((o) => o.trim()) }))
+// API answers carry personal and health data (patients, sessions): never let the browser keep them on disk.
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  next()
+})
 // Content documents can weigh hundreds of KB, so only these routes take big bodies. It goes before
 // the global parser, which skips a body that is already parsed.
 app.use('/api/content', express.json({ limit: '2mb' }))
