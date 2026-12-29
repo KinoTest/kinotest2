@@ -3,7 +3,9 @@
 Só tarefas pendentes. Ao rematar unha, bórrase de aquí e, se deixa unha decisión relevante, anótase en
 `docs/decisions.md`.
 
-**Seguinte paso:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
+**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é exportar e importar.
+
+**Despois:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
 Primeiro a PWA, fase 1, e o login nunha PWA instalada (sección «PWA»); en paralelo, refacer o plan de merca para a
 web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
 
@@ -60,7 +62,8 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
   `apps/mobile/src/components/ImageStrip.tsx` (sen CORS a resposta é opaca e Chrome cóntaa como ~7 MB da cota),
   CacheFirst (as claves levan o hash) e `Cache-Control: immutable` en R2.
 - [ ] Pacientes e sesións sen conexión: só co cifrado de extremo a extremo (fase 8 de `docs/plan-cifrado.md`).
-  Editar sen conexión, como moito gardando o borrador en local, ata decidir como se resolven os conflitos.
+  Editar sen conexión, como moito gardando o borrador en local, ata decidir como se resolven os conflitos sen conexión (con ela xa se
+  resolven: ver `docs/decisions.md`, «Conflitos entre dispositivos»).
 
 ## Cifrado de extremo a extremo de pacientes e sesións
 Plan en `docs/plan-cifrado.md` (borrador). Cando se acepte, as decisións pasan a `docs/decisions.md` e as fases a
@@ -72,7 +75,9 @@ esta sección.
 - [ ] App: exportar e importar (fase 5 do plan), **antes de ter usuarios reais**: a configuración inicial xa di que, sen
   contrasinal nin código, os datos só se recuperan «se gardaches unha copia», e aínda non hai como facela.
 - [ ] App: comprobación periódica do código de recuperación e xerar un código novo (fase 2 do plan).
-- [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves pérdense para sempre, sen remedio;
+- [ ] Railway: engadir `/packages/crypto/**` e `/packages/ui/**` aos *Watch Paths* da app, e `/packages/ui/**` aos do
+  panel (comprobar no panel de Railway): se non, un cambio só neses paquetes non os desprega.
+- [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves só se recuperan se gardou unha copia;
   e as súas obrigas ao exportar sen cifrar.
 
 ## Postergado: apps Android e iOS (Capacitor)
