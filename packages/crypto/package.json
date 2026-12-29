@@ -1,0 +1,19 @@
+{
+  "name": "@kinotest/crypto",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "hash-wasm": "^4.13.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

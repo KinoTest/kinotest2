@@ -151,7 +151,7 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 - Datos de exportación e preguntas: o servidor garda datas e versións dos textos, nunca contido.
 
 ## Fases e estimación
-1. Núcleo criptográfico, formatos e tests (1 semana).
+1. Núcleo criptográfico, formatos e tests (1 semana). **Feito**: `packages/crypto` (ver `docs/decisions.md`).
 2. Frase de paso (con esperas e borrado), clave de recuperación, comprobación periódica e tres preguntas (1 semana).
 3. API: bloques cifrados, `KeyWrap`, versións e 409 (4–5 días).
 4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas).
