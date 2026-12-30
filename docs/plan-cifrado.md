@@ -1,6 +1,6 @@
 # Kinotest: plan do cifrado de extremo a extremo de pacientes e sesións
 
-Estado: **fases 1 a 5 feitas** (30-12-2026), agás as esperas tras varios erros. O feito está en `docs/decisions.md` e o
+Estado: **fases 1 a 5 feitas** (30-12-2026); o PIN (fase 7), postergado. O feito está en `docs/decisions.md` e o
 pendente, en `docs/todo.md`; aquí quedan o plan completo e as decisións abertas.
 
 ## Obxectivo
@@ -36,6 +36,11 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - O terapeuta pode **solicitar a cancelación** da súa conta en calquera momento (tamén a antiga, se restaurou noutra).
 - **A data das sesións vai en claro** (só a data, sen notas nin remedios): o servidor segue ordenando e paxinando.
 - **PIN co límite de intentos no servidor** (precisa conexión para desbloquear; sen conexión, passkey ou frase de paso).
+  **Postergado** (30-12-2026): primeiro, a passkey.
+- **Bloqueo tras 1 hora de inactividade** en todos os dispositivos, sen «Lembrar neste dispositivo» (30-12-2026).
+- **Sen esperas tras varios erros** co contrasinal ou co código (30-12-2026; o porqué, en `docs/decisions.md`).
+- **Varios identificadores** (segundo correo, teléfono): despois do lanzamento.
+- **Palabra de confirmación:** a app escolle unha ao chou cada vez (listas en `apps/mobile/src/lib/confirmWord.ts`).
 
 ## Chaves
 - Cada terapeuta ten unha **chave mestra** (`MK`, AES-GCM de 256 bits, WebCrypto, non exportable), xerada no primeiro
@@ -52,7 +57,7 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - Cambiar unha forma de desbloqueo só volve envolver a `MK`. **Retirar un dispositivo** de verdade obriga a xerar unha
   `MK` nova e volver cifrar todo desde o cliente (son textos curtos).
 
-### PIN
+### PIN (postergado)
 - Comodidade para desbloquear un dispositivo **xa dado de alta**. A chave que envolve a `MK` fórmase co PIN, cunha
   parte que garda a API e cun segredo que só garda o dispositivo: unha copia do disco non vale sen a parte do servidor,
   e o servidor non pode forzar o PIN sen o segredo do dispositivo.
@@ -65,8 +70,9 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 ### Desbloqueo e bloqueo
 - Só se pide desbloquear para **pacientes e sesións**: consultar terapias non pide nada.
 - A `MK` desbloqueada vive só en memoria e compártese entre pestanas (`BroadcastChannel`); o bloqueo tamén.
-- Bloqueo por inactividade ou en segundo plano (tempos por decidir, ver «Decisións abertas»).
-- Ao saír, ou cando a sesión caduca (401 na renovación), bórranse os datos locais. O refresh token tamén vai envolto.
+- Bloqueo tras 1 hora sen uso, tamén en segundo plano (compróbase ao volver).
+- Ao saír, ou cando a sesión caduca (401 na renovación), bórranse os datos locais. O refresh token
+  **non** se garda envolto (o porqué, en `docs/decisions.md`).
 
 ## Recuperación
 - **Código de recuperación obrigatorio** ao configurar o cifrado: móstrase, ofrécese descargalo ou imprimilo, e
@@ -175,23 +181,19 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 
 ## Fases e estimación
 1. Núcleo criptográfico, formatos e tests (1 semana). **Feito**: `packages/crypto` (ver `docs/decisions.md`).
-2. Frase de paso (con esperas e borrado), código de recuperación, comprobación periódica e tres preguntas (1 semana).
-   **Feito**, agás as esperas tras varios erros.
+2. Frase de paso, código de recuperación, comprobación periódica e tres preguntas (1 semana).
+   **Feito**; as esperas tras varios erros, descartadas.
 3. API: bloques cifrados, `KeyWrap`, versións e 409 (4–5 días). **Feito**: `/api/me/vault` (ver `docs/decisions.md`).
 4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas). **Feito**:
    configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
    e entre pestanas (ver `docs/decisions.md`).
 5. Exportar e importar (4–5 días). **Feito**: `/patients/transfer` (ver `docs/decisions.md`).
 6. Passkey con PRF (3–4 días).
-7. PIN coa parte do servidor e o segredo do dispositivo (3–4 días).
+7. PIN coa parte do servidor e o segredo do dispositivo (3–4 días). **Postergada.**
 8. Sincronización offline de pacientes e sesións (PWA, 1 semana).
 9. Revisión externa da criptografía antes de lanzar.
 
 Total aproximado: 7–9 semanas, sen a revisión externa.
 
 ## Decisións abertas
-1. **Bloqueo:** tempos de inactividade (proposta: 15 min no móbil, 5 no escritorio).
-2. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
-3. **Varios identificadores** (segundo correo, teléfono): cando.
-4. **Palabra de confirmación:** a app escolle unha ao chou cada vez (`apps/mobile/src/lib/confirmWord.ts`);
-   queda confirmar as listas.
+Ningunha (30-12-2026).
