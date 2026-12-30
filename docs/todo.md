@@ -65,12 +65,9 @@ web (sección «Merca»). O cifrado xa funciona; o que queda está na súa secci
 
 ## Cifrado de extremo a extremo de pacientes e sesións
 O feito está en `docs/decisions.md`; o plan, coas fases que quedan, en `docs/plan-cifrado.md`.
-- [ ] Pechar as decisións abertas do plan (tempos de bloqueo, «lembrar neste dispositivo», varios identificadores e
-  palabra de confirmación).
 - [ ] Papeleira (postergada, 30-12-2026): poder recuperar durante 30 días os pacientes e as sesións borrados. Protexe
   dos erros propios e de quen roube unha sesión aberta, que hoxe pode borrar sen ter a chave.
-- [ ] Esperas tras varios erros co contrasinal ou co código na pantalla de desbloqueo (resto da fase 2).
-- [ ] Passkey con PRF (fase 6) e PIN (fase 7). A lectura sen conexión (fase 8) vai na sección «PWA».
+- [ ] Passkey con PRF (fase 6). O PIN (fase 7) queda postergado. A lectura sen conexión (fase 8) vai na sección «PWA».
 - [ ] Revisión externa da criptografía antes de lanzar (fase 9).
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves só se recuperan se gardou unha copia;
   e as súas obrigas ao exportar sen cifrar.

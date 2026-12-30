@@ -10,12 +10,9 @@ export type OpenVault = MasterKey & { generation: string }
 /**
  * The unlocked master key, only in memory (never stored). It is shared with the app's other open tabs
  * (BroadcastChannel carries the CryptoKey, which stays non-extractable) and so is the lock. It locks itself after a
- * while without use, longer on touch screens than with a mouse (docs/plan-cifrado.md, «Desbloqueo e bloqueo»).
+ * while without use (docs/plan-cifrado.md, «Desbloqueo e bloqueo»).
  */
-export const INACTIVITY_MS = {
-  touch: 15 * 60_000,
-  mouse: 5 * 60_000,
-}
+const INACTIVITY_MS = 60 * 60_000
 
 let key: OpenVault | null = null
 let lastActivity = Date.now()
@@ -71,9 +68,6 @@ post({ type: 'ask' }) // a tab opened later takes the key from one already unloc
 
 // --- Inactivity ---
 
-const limit = () =>
-  typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? INACTIVITY_MS.touch : INACTIVITY_MS.mouse
-
 let lastShared = 0
 function activity() {
   if (!key) return
@@ -93,7 +87,7 @@ export const keepUnlocked = activity
 export const isIdle = (idleMs: number, limitMs: number): boolean => idleMs >= limitMs
 
 function check() {
-  if (key && isIdle(Date.now() - lastActivity, limit())) lockVault()
+  if (key && isIdle(Date.now() - lastActivity, INACTIVITY_MS)) lockVault()
 }
 
 if (typeof window !== 'undefined') {
