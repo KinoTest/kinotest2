@@ -12,6 +12,14 @@ export const getVaultState = (): Promise<VaultState> => apiJson<VaultState>('/ap
 export const putWrap = (vault: { generation: string }, wrap: KeyWrapInput): Promise<void> =>
   vaultJson<void>(vault, '/wraps', { method: 'PUT', body: wrap })
 
+/** The therapist has just typed the right recovery key. */
+export const recoveryChecked = (vault: { generation: string }): Promise<void> =>
+  vaultJson<void>(vault, '/recovery-check', { method: 'POST' })
+
+/** Not now: ask again in a week. */
+export const skipRecoveryCheck = (vault: { generation: string }): Promise<void> =>
+  vaultJson<void>(vault, '/recovery-check/skip', { method: 'POST' })
+
 /** First setup, step 2: once the recovery key is confirmed. Returns which setup the key belongs to. */
 export const saveSetup = (wraps: KeyWrapInput[], quizVersion: number): Promise<{ generation: string }> =>
   apiJson<{ generation: string }>('/api/me/vault/setup', { method: 'POST', body: { wraps, quizVersion } })

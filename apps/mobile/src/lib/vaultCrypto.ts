@@ -51,6 +51,16 @@ export async function passphraseWrap(
   }
 }
 
+/** A new recovery key («código de recuperación») and the raw master key wrapped with it. */
+export async function newRecoveryKey(raw: Bytes): Promise<{ text: string; wrap: KeyWrapInput }> {
+  const { bytes, text } = await generateRecoveryKey()
+  try {
+    return { text, wrap: { kind: 'recovery', wrapped: await wrapMasterKey(raw, await kekFromRecoveryKey(bytes), 'recovery') } }
+  } finally {
+    wipe(bytes)
+  }
+}
+
 /** First setup, step 1: the material, kept in memory while the therapist writes down and confirms the recovery key. */
 export async function prepareSetup(
   passphrase: string,
@@ -58,12 +68,11 @@ export async function prepareSetup(
 ): Promise<{ recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }> {
   const raw = generateMasterKeyBytes()
   try {
-    const recovery = await generateRecoveryKey()
+    const recovery = await newRecoveryKey(raw)
     const wraps: KeyWrapInput[] = [
       await passphraseWrap(raw, passphrase, params),
-      { kind: 'recovery', wrapped: await wrapMasterKey(raw, await kekFromRecoveryKey(recovery.bytes), 'recovery') },
+      recovery.wrap,
     ]
-    wipe(recovery.bytes)
     return { recoveryText: recovery.text, wraps, key: await importMasterKey(raw) }
   } finally {
     wipe(raw)

@@ -1,7 +1,7 @@
 import { CryptoError, decryptRecord, encryptRecord, type Argon2Params } from '@kinotest/crypto'
 import type { VaultState } from '@kinotest/shared'
 import { describe, expect, it } from 'vitest'
-import { importMasterKey, openWithPassphrase, openWithRecoveryKey, passphraseWrap, prepareSetup, unlockWithPassphrase } from './vaultCrypto.ts'
+import { importMasterKey, newRecoveryKey, openWithPassphrase, openWithRecoveryKey, passphraseWrap, prepareSetup, unlockWithPassphrase } from './vaultCrypto.ts'
 import { isIdle } from './vaultKey.ts'
 
 const FAST: Argon2Params = { memoryKiB: 64, iterations: 1, parallelism: 1 }
@@ -15,6 +15,8 @@ async function setupState() {
     archives: [],
     quizVersion: 1,
     recoveryCheckedAt: new Date().toISOString(),
+    recoveryDue: false,
+    recoverySkips: 0,
     wraps: prepared.wraps.map((w) => ({
       kind: w.kind,
       ref: w.ref ?? '',
@@ -33,6 +35,16 @@ describe('vault setup and unlock', () => {
     expect(wraps.map((w) => w.kind)).toEqual(['passphrase', 'recovery'])
     expect(wraps[0]).toMatchObject({ params: FAST })
     expect(recoveryText).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){6}$/)
+  })
+
+  it('a new recovery key opens the same master key, and the old one no longer does', async () => {
+    const { state, key, recoveryText } = await setupState()
+    const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
+    const { text, wrap } = await newRecoveryKey(await openWithPassphrase(state, 'unha frase longa de proba'))
+    const wraps = state.wraps.map((w) => (w.kind === 'recovery' ? { ...w, wrapped: wrap.wrapped } : w))
+    const opened = await importMasterKey(await openWithRecoveryKey({ wraps }, text))
+    expect(await decryptRecord(opened, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    await expect(openWithRecoveryKey({ wraps }, recoveryText)).rejects.toMatchObject({ code: 'decrypt' })
   })
 
   it('the passphrase and the recovery key open the same master key', async () => {

@@ -17,6 +17,7 @@ import {
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { getAuth } from '../auth/middleware.ts'
 import { validate } from '../middleware.ts'
+import { notifyNewRecoveryKey } from './notices.ts'
 import { isConflict, vaultRepository as repo, type Versioned } from './repository.ts'
 import { requestReset } from './reset.ts'
 
@@ -25,6 +26,11 @@ import { requestReset } from './reset.ts'
  * Mounted at /api/me/vault, behind requireAuth. The API never sees a key or a plaintext.
  */
 export const vaultRouter = Router()
+
+const DAY_MS = 24 * 60 * 60 * 1000
+/** The recovery key is asked for twice a year, and again a week after being put off. */
+const RECOVERY_CHECK_MS = 182 * DAY_MS
+const SKIP_MS = 7 * DAY_MS
 
 const notFound = (res: Response) => res.status(404).json({ error: 'Non atopado' })
 const conflict = (res: Response, error: string, extra: object = {}) => res.status(409).json({ error, ...extra })
@@ -56,12 +62,16 @@ vaultRouter.get('/', async (_req, res) => {
   const { userId } = getAuth(res)
   const vault = await repo.getVault(userId)
   const archives = vault ? await repo.listArchives(userId, new Date()) : []
+  const now = Date.now()
   const state: VaultState = vault
     ? {
         setup: true,
         generation: vault.generation,
         quizVersion: vault.quizVersion,
         recoveryCheckedAt: vault.recoveryCheckedAt.toISOString(),
+        recoveryDue:
+          vault.recoveryCheckedAt.getTime() + RECOVERY_CHECK_MS <= now && (vault.recoverySkippedUntil?.getTime() ?? 0) <= now,
+        recoverySkips: vault.recoverySkips,
         wraps: vault.wraps.map((w) => ({ ...w, createdAt: w.createdAt.toISOString() })),
         archives: archives.map((a) => ({
           id: a.id,
@@ -114,6 +124,7 @@ vaultRouter.get(
 // TODO(plan-cifrado): require a proof of holding the master key, so a stolen access token cannot change the copies.
 vaultRouter.put('/wraps', validate(keyWrapSchema), async (req, res) => {
   if (!(await repo.putWrap(getAuth(res).userId, generationOf(req), req.body))) return void staleVault(res)
+  if (req.body.kind === 'recovery') await notifyNewRecoveryKey(getAuth(res).userId)
   res.status(204).end()
 })
 
@@ -135,6 +146,12 @@ vaultRouter.delete('/wraps/:kind{/:ref}', async (req: Request<{ kind: string; re
 // The periodic check: the app has just opened the recovery copy with the key the therapist typed.
 vaultRouter.post('/recovery-check', async (_req, res) => {
   if (!(await repo.recoveryChecked(getAuth(res).userId))) return void conflict(res, 'O cifrado aínda non está configurado')
+  res.status(204).end()
+})
+
+vaultRouter.post('/recovery-check/skip', async (_req, res) => {
+  const now = new Date()
+  await repo.skipRecoveryCheck(getAuth(res).userId, now, new Date(now.getTime() + SKIP_MS))
   res.status(204).end()
 })
 

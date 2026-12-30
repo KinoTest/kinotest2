@@ -77,8 +77,8 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - Calquera forma de desbloqueo que funcione permite **xerar un código novo**: pídese desbloquear xusto antes, a
   copia envolta co código antigo bórrase e envíase un correo de aviso. Se se sospeita que o antigo foi usado, ademais
   renóvase a `MK`.
-- **Comprobación periódica** (cada seis meses):
-  - faise ao desbloquear, cando toca; o código compróbase **no dispositivo** (tentando abrir a súa copia envolta) e
+- **Comprobación periódica** (cada seis meses; **feita**):
+  - faise ao entrar na lista de pacientes, cando toca; o código compróbase **no dispositivo** (tentando abrir a súa copia envolta) e
     nunca vai ao servidor, que só garda a data da última comprobación;
   - para saltala hai que teclear unha palabra ao chou; lémbrase cada semana ata facela, pero **nunca se bloquea o
     acceso** (ver «Avisos e calidade do contrasinal»);
@@ -96,8 +96,8 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - os datos vellos quedan apartados 30 días, cifrados, e recupéranse se aparece o contrasinal ou o código de antes.
 
 ## Avisos e calidade do contrasinal
-Decidido (30-12-2026): rexistrar todas as exportacións (**feito**), comprobar o código dúas veces ao ano, ofrecer unha
-copia tras un mes sen exportación completa e avaliar a calidade do contrasinal en vez da lonxitude.
+Decidido (30-12-2026): rexistrar todas as exportacións (**feito**), comprobar o código dúas veces ao ano
+(**feito**), ofrecer unha copia tras un mes sen exportación completa e avaliar a calidade do contrasinal en vez da lonxitude.
 
 Matices:
 - **Rexistro (feito):** gardar a `generation`, para que as copias de antes de empezar desde cero non conten. Se falla o rexistro
