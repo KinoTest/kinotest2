@@ -96,8 +96,8 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - os datos vellos quedan apartados 30 días, cifrados, e recupéranse se aparece o contrasinal ou o código de antes.
 
 ## Avisos e calidade do contrasinal
-Decidido (30-12-2026): rexistrar todas as exportacións (**feito**), comprobar o código dúas veces ao ano
-(**feito**), ofrecer unha copia tras un mes sen exportación completa (**feito**) e avaliar a calidade do contrasinal en vez da lonxitude.
+**Feito** (30-12-2026; ver `docs/decisions.md`): rexistrar todas as exportacións, comprobar o código dúas veces ao ano,
+ofrecer unha copia tras un mes sen exportación completa e avaliar a calidade do contrasinal en vez da lonxitude.
 
 Matices:
 - **Rexistro (feito):** gardar a `generation`, para que as copias de antes de empezar desde cero non conten. Se falla o rexistro
