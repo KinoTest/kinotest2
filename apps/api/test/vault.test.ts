@@ -261,6 +261,49 @@ describe('vault: exports', () => {
   })
 })
 
+describe('vault: reminder to make a copy', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const ago = (days: number) => new Date(Date.now() - days * DAY)
+
+  it('after a month without a copy of the whole account, only if something changed', async () => {
+    const auth = await withVault()
+    const other = await withVault(2)
+    const post = (path: string, body?: object) => api().post(`/api/me/vault${path}`).set(auth).send(body)
+    const state = async () => {
+      const { copyDue, copySkips, lastCopyAt } = (await api().get('/api/me/vault').set(auth).expect(200)).body
+      return { copyDue, copySkips, copied: lastCopyAt !== null }
+    }
+    const due = async () => (await state()).copyDue
+    await prisma.vault.updateMany({ data: { createdAt: ago(90) } })
+    expect(await due()).toBe(false) // no patients
+    const id = randomUUID()
+    await post('/patients', { id, data: sealed() }).expect(201)
+    expect(await due()).toBe(false) // new
+    await prisma.vaultPatient.updateMany({ data: { createdAt: ago(31), updatedAt: ago(31) } })
+    expect(await state()).toEqual({ copyDue: true, copySkips: 0, copied: false })
+    expect((await api().get('/api/me/vault').set(other)).body.copyDue).toBe(false)
+
+    await post('/copy-reminder/skip').expect(204)
+    await post('/copy-reminder/skip').expect(204) // another tab: counts once
+    expect(await state()).toEqual({ copyDue: false, copySkips: 1, copied: false })
+    await prisma.vault.updateMany({ data: { copySkippedUntil: ago(0) } })
+    await post('/exports', { kind: 'plain', textVersion: 1, patientId: id }).expect(204) // one person is not a copy
+    expect(await state()).toEqual({ copyDue: true, copySkips: 1, copied: false })
+    await post('/exports', { kind: 'protected' }).expect(204)
+    expect(await state()).toEqual({ copyDue: false, copySkips: 0, copied: true })
+
+    await prisma.accountExport.updateMany({ data: { createdAt: ago(31) } })
+    await prisma.vaultPatient.updateMany({ data: { createdAt: ago(60), updatedAt: ago(40) } })
+    expect(await due()).toBe(false) // nothing new since the copy
+    await post(`/patients/${id}/sessions`, { id: randomUUID(), date: '2026-11-01', data: sealed('s') }).expect(201)
+    expect(await due()).toBe(true)
+    await prisma.accountExport.updateMany({ data: { createdAt: ago(29) } })
+    expect(await due()).toBe(false)
+    await prisma.accountExport.updateMany({ data: { generation: 'before-starting-over' } })
+    expect(await state()).toEqual({ copyDue: true, copySkips: 0, copied: false })
+  })
+})
+
 describe('vault: starting over', () => {
   const DAY = 24 * 60 * 60 * 1000
   const patients = '/api/me/vault/patients'

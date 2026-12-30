@@ -1,6 +1,7 @@
 import type { ExportRecordInput, KeyWrapKind } from '@kinotest/shared'
 import { Prisma } from '../../generated/prisma/client'
 import { prisma } from '../db.ts'
+import type { CopyDates } from './reminders.ts'
 
 export type WrapData = {
   kind: KeyWrapKind
@@ -101,8 +102,39 @@ export const vaultRepository = {
     return count > 0
   },
 
-  recordExport: (userId: string, generation: string, input: ExportRecordInput) =>
-    prisma.accountExport.create({ data: { userId, generation, ...input } }),
+  /** One of the whole account is a copy: whoever was putting it off starts again from zero. */
+  async recordExport(userId: string, generation: string, input: ExportRecordInput) {
+    const record = prisma.accountExport.create({ data: { userId, generation, ...input } })
+    if (input.kind === 'plain' && input.patientId) return void (await record)
+    const noSkips = prisma.vault.updateMany({ where: { userId, generation }, data: { copySkips: 0, copySkippedUntil: null } })
+    await prisma.$transaction([record, noSkips])
+  },
+
+  /** What is needed to know if it is time for a copy (reminders.ts). */
+  async copyDates(userId: string, generation: string): Promise<CopyDates> {
+    const [last, patients, sessions] = await Promise.all([
+      prisma.accountExport.findFirst({
+        where: { userId, generation, patientId: null },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      }),
+      prisma.vaultPatient.aggregate({ where: { therapistId: userId }, _min: { createdAt: true }, _max: { updatedAt: true } }),
+      prisma.vaultSession.aggregate({ where: { patient: { therapistId: userId } }, _max: { updatedAt: true } }),
+    ])
+    const changes = [patients._max.updatedAt, sessions._max.updatedAt].filter((d) => d !== null)
+    return {
+      lastCopy: last?.createdAt ?? null,
+      firstPatient: patients._min.createdAt,
+      lastChange: changes.length > 0 ? new Date(Math.max(...changes.map((d) => d.getTime()))) : null,
+    }
+  },
+
+  /** Puts the reminder of the copy off; like skipRecoveryCheck. */
+  skipCopy: (userId: string, now: Date, until: Date) =>
+    prisma.vault.updateMany({
+      where: { userId, OR: [{ copySkippedUntil: null }, { copySkippedUntil: { lte: now } }] },
+      data: { copySkips: { increment: 1 }, copySkippedUntil: until },
+    }),
 
   // --- Starting over ---
   countRecentResetTokens: (userId: string, since: Date) =>

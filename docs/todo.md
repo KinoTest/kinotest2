@@ -3,8 +3,7 @@
 Só tarefas pendentes. Ao rematar unha, bórrase de aquí e, se deixa unha decisión relevante, anótase en
 `docs/decisions.md`.
 
-**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte é ofrecer unha copia cando pase un mes sen
-facela.
+**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte é avaliar a calidade do contrasinal.
 
 **Despois:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
 Primeiro a PWA, fase 1, e o login nunha PWA instalada (sección «PWA»); en paralelo, refacer o plan de merca para a
@@ -73,11 +72,9 @@ esta sección.
   palabra de confirmación).
 - [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
   a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
-- [ ] App: se pasa un mes sen unha exportación completa, ofrecer facer unha copia. Sáltase e lémbrase igual ca a
-  comprobación do código, e vai no mesmo sitio (`VaultReminder`), despois dela. Detalles en `docs/plan-cifrado.md`,
-  «Avisos e calidade do contrasinal».
 - [ ] App: baixar o mínimo do contrasinal de 12 a 6 caracteres e avaliar a súa calidade ao establecelo, igual na conta e
-  nos ficheiros exportados. Para aceptar un feble, teclear unha palabra ao chou dunha lista.
+  nos ficheiros exportados. Para aceptar un feble, teclear unha palabra ao chou dunha lista
+  (`WordForm`). Detalles en `docs/plan-cifrado.md`, «Avisos e calidade do contrasinal».
 - [ ] Railway: engadir `/packages/crypto/**` e `/packages/ui/**` aos *Watch Paths* da app, e `/packages/ui/**` aos do
   panel (comprobar no panel de Railway): se non, un cambio só neses paquetes non os desprega.
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves só se recuperan se gardou unha copia;
