@@ -16,6 +16,7 @@ import { useState, type FormEvent } from 'react'
 import { ApiError } from '../lib/session.ts'
 import { prepareSetup, saveSetup } from '../lib/vault.ts'
 import { unlockVault } from '../lib/vaultKey.ts'
+import { downloadText } from '../lib/download.ts'
 import { QUIZ, QUIZ_VERSION } from '../lib/vaultQuiz.ts'
 import NewPassphraseForm, { passphraseHint } from './NewPassphraseForm.tsx'
 
@@ -39,7 +40,7 @@ async function sameKey(typed: string, shown: string) {
   }
 }
 
-function download(text: string) {
+function downloadCode(text: string) {
   const body = [
     'Kinotest: código de recuperación',
     '',
@@ -49,10 +50,7 @@ function download(text: string) {
     'Gárdao nun lugar seguro, mellor nun sitio distinto do teu correo.',
     'Se perdes o contrasinal e este código, os datos só poderán recuperarse se gardaches unha copia dos mesmos.',
   ].join('\n')
-  const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'kinotest-codigo-recuperacion.txt' })
-  a.click()
-  URL.revokeObjectURL(url)
+  downloadText('kinotest-codigo-recuperacion.txt', body, 'text/plain')
 }
 
 /**
@@ -172,7 +170,7 @@ export default function VaultSetup({ onDone }: Props) {
         </p>
         {/* Breaks only after a dash, never inside a group (copying still gives the plain text: see Copiar). */}
         <p className="vault-key">{step.recoveryText.replace(/-/g, '-\u200b')}</p>
-        <IonButton expand="block" fill="outline" onClick={() => download(step.recoveryText)}>
+        <IonButton expand="block" fill="outline" onClick={() => downloadCode(step.recoveryText)}>
           Descargar
         </IonButton>
         <IonButton

@@ -1,6 +1,6 @@
 import { IonButton, IonInput, IonItem, IonList, IonSpinner, IonText } from '@ionic/react'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { MIN_PASSPHRASE } from '../lib/vault.ts'
+import { isTooSimple, MIN_PASSPHRASE } from '../lib/vault.ts'
 
 type Props = {
   title: string
@@ -9,16 +9,19 @@ type Props = {
   /** Throws to show `error`. */
   onSubmit: (passphrase: string) => Promise<void>
   error: string
+  /** Not the password of the account (e.g. an export file): the browser must not save it over that one. */
+  separate?: boolean
 }
 
 /** Choose a password («contrasinal»), typed twice. Used at the first setup and after using the recovery key. */
-export default function NewPassphraseForm({ title, children, submitLabel, onSubmit, error }: Props) {
+export default function NewPassphraseForm({ title, children, submitLabel, onSubmit, error, separate = false }: Props) {
   const [pass, setPass] = useState('')
   const [pass2, setPass2] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const tooShort = pass.length < MIN_PASSPHRASE
-  const ok = !tooShort && pass === pass2
+  const tooSimple = !tooShort && isTooSimple(pass)
+  const ok = !tooShort && !tooSimple && pass === pass2
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -43,7 +46,7 @@ export default function NewPassphraseForm({ title, children, submitLabel, onSubm
             label="Contrasinal"
             labelPlacement="stacked"
             type="password"
-            autocomplete="new-password"
+            autocomplete={separate ? 'off' : 'new-password'}
             value={pass}
             onIonInput={(e) => setPass(String(e.detail.value ?? ''))}
           />
@@ -53,13 +56,14 @@ export default function NewPassphraseForm({ title, children, submitLabel, onSubm
             label="Repite o contrasinal"
             labelPlacement="stacked"
             type="password"
-            autocomplete="new-password"
+            autocomplete={separate ? 'off' : 'new-password'}
             value={pass2}
             onIonInput={(e) => setPass2(String(e.detail.value ?? ''))}
           />
         </IonItem>
       </IonList>
       {pass && tooShort && <p className="vault-hint">Faltan {MIN_PASSPHRASE - pass.length} caracteres.</p>}
+      {tooSimple && <p className="vault-hint">É doado de adiviñar: usa palabras distintas.</p>}
       {pass2 && pass !== pass2 && <p className="vault-hint">Os dous contrasinais non son iguais.</p>}
       {failed && (
         <IonText color="danger">

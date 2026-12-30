@@ -8,6 +8,7 @@ import SessionEditor from '../pages/SessionEditor.tsx'
 import SessionRemedy from '../pages/SessionRemedy.tsx'
 import SessionView from '../pages/SessionView.tsx'
 import Therapy from '../pages/Therapy.tsx'
+import Transfer from '../pages/Transfer.tsx'
 
 /**
  * The signed-in app: two sections, each with its own history. The bar at the bottom is always shown, and going
@@ -21,6 +22,7 @@ export default function MainTabs() {
         <Route path="/therapies" element={<Home />} />
         <Route path="/therapies/:id" element={<Therapy />} />
         <Route path="/patients" element={<Patients />} />
+        <Route path="/patients/transfer" element={<Transfer />} />
         <Route path="/patients/:id" element={<Patient />} />
         <Route path="/patients/:patientId/sessions/new" element={<SessionEditor />} />
         <Route path="/patients/:patientId/sessions/:sessionId" element={<SessionView />} />

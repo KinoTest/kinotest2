@@ -23,6 +23,14 @@ import type { KeyWrapInput, VaultState } from '@kinotest/shared'
 /** Minimum length of the passphrase. Several words are easier to remember than a short password with symbols. */
 export const MIN_PASSPHRASE = 12
 
+/** Long but trivial: few different characters («aaaaaaaaaaaa», «121212121212») or a run («123456789012», «abcdefghijkl»). */
+export function isTooSimple(passphrase: string): boolean {
+  const chars = [...passphrase.toLowerCase()]
+  const steps = chars.slice(1).map((c, i) => c.codePointAt(0)! - chars[i]!.codePointAt(0)!)
+  const inRun = steps.filter((s) => Math.abs(s) <= 1).length
+  return new Set(chars).size < 6 || inRun > steps.length * 0.7
+}
+
 export type SetupState = Extract<VaultState, { setup: true }>
 
 /** A wrapped copy of the raw master key for a passphrase (shown to users as «contrasinal»), with a new salt. */

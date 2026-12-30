@@ -80,6 +80,9 @@ function activity() {
   }
 }
 
+/** Long work with the data (exporting, importing) counts as use, or it would be locked halfway. */
+export const keepUnlocked = activity
+
 /** True when `idleMs` without use is over the limit (exported for tests). */
 export const isIdle = (idleMs: number, limitMs: number): boolean => idleMs >= limitMs
 

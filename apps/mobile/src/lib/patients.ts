@@ -2,7 +2,7 @@ import type { MasterKey } from '@kinotest/crypto'
 import { MAX_PATIENT_NOTES, type EncryptedPatient } from '@kinotest/shared'
 import { apiJson } from './http.ts'
 import { sortPatients } from './patientList.ts'
-import { openPatient, saveWithMerge, sealPatient } from './records.ts'
+import { openPatient, openRows, saveWithMerge, sealPatient } from './records.ts'
 import { requireMasterKey } from './vaultKey.ts'
 
 export { MAX_PATIENT_NOTES }
@@ -37,16 +37,25 @@ export async function listPatients(): Promise<PatientSummary[]> {
   )
 }
 
+/** Every patient with their notes, to export them. */
+export const readPatients = async (key: MasterKey) =>
+  openRows(await apiJson<EncryptedPatient[]>(base), (row) => open(key, row))
+
+/** The ids already stored (no need to decrypt anything). */
+export const patientIds = async (): Promise<string[]> => (await apiJson<EncryptedPatient[]>(base)).map((p) => p.id)
+
 const load = async (key: MasterKey, id: string) => open(key, await apiJson<EncryptedPatient>(one(id)))
 
 export const getPatient = async (id: string): Promise<PatientDetail> => load(requireMasterKey(), id)
 
-export async function createPatient(name: string): Promise<PatientDetail> {
-  const key = requireMasterKey()
-  const id = crypto.randomUUID() // the encrypted block is bound to its id
-  const data = await sealPatient(key, id, { name, notes: '' })
+export async function addPatient(key: MasterKey, id: string, p: { name: string; notes: string }): Promise<PatientDetail> {
+  const data = await sealPatient(key, id, p)
   return open(key, await apiJson<EncryptedPatient>(base, { method: 'POST', body: { id, data } }))
 }
+
+/** The id is made here: the encrypted block is bound to it. */
+export const createPatient = async (name: string): Promise<PatientDetail> =>
+  addPatient(requireMasterKey(), crypto.randomUUID(), { name, notes: '' })
 
 /** `patient` is the one the change was made over. Throws ConflictError if the same field changed elsewhere. */
 export async function updatePatient(

@@ -18,7 +18,7 @@ import {
   useIonRouter,
   useIonToast,
 } from '@ionic/react'
-import { add, lockClosedOutline } from 'ionicons/icons'
+import { add, lockClosedOutline, swapVerticalOutline } from 'ionicons/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import PageTitle from '../components/PageTitle.tsx'
 import VaultPage from '../components/VaultPage.tsx'
@@ -102,6 +102,9 @@ function PatientsContent() {
         <IonToolbar>
           <PageTitle kind="patient">Os meus pacientes</PageTitle>
           <IonButtons slot="end">
+            <IonButton aria-label="Exportar e importar" routerLink="/patients/transfer">
+              <IonIcon slot="icon-only" icon={swapVerticalOutline} />
+            </IonButton>
             <IonButton aria-label="Bloquear os datos" onClick={lockVault}>
               <IonIcon slot="icon-only" icon={lockClosedOutline} />
             </IonButton>
