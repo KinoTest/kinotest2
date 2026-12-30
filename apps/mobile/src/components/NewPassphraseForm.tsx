@@ -1,9 +1,10 @@
 import { IonButton, IonInput, IonItem, IonList, IonSpinner, IonText } from '@ionic/react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { confirmWord } from '../lib/confirmWord.ts'
-import { isWeak, preloadQuality } from '../lib/passwordQuality.ts'
+import { passwordQuality, preloadQuality, type Quality } from '../lib/passwordQuality.ts'
 import { useSession } from '../lib/session.ts'
 import { MIN_PASSPHRASE } from '../lib/vault.ts'
+import PasswordQuality from './PasswordQuality.tsx'
 import WordForm from './WordForm.tsx'
 
 type Props = {
@@ -27,9 +28,9 @@ export default function NewPassphraseForm({ title, children, submitLabel, onSubm
   const [pass2, setPass2] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [checked, setChecked] = useState<{ pass: string; weak: boolean } | null>(null)
-  // The word to type to use a weak one, once the therapist has asked to.
-  const [warning, setWarning] = useState<string | null>(null)
+  const [checked, setChecked] = useState<{ pass: string; quality: Quality } | null>(null)
+  // The word to type to use one that is not good, once the therapist has asked to.
+  const [warning, setWarning] = useState<{ word: string; quality: Quality } | null>(null)
   const email = useSession()?.user.email
   const missing = MIN_PASSPHRASE - [...pass].length
   const ok = missing <= 0 && pass === pass2
@@ -39,14 +40,14 @@ export default function NewPassphraseForm({ title, children, submitLabel, onSubm
     if (missing > 0) return
     let alive = true
     const timer = setTimeout(() => {
-      void isWeak(pass, email).then((weak) => alive && setChecked({ pass, weak }))
+      void passwordQuality(pass, email).then((quality) => alive && setChecked({ pass, quality }))
     }, 250)
     return () => {
       alive = false
       clearTimeout(timer)
     }
   }, [pass, missing, email])
-  const quality = missing <= 0 && checked?.pass === pass ? checked : null
+  const quality = missing <= 0 && checked?.pass === pass ? checked.quality : null
 
   const run = async () => {
     setBusy(true)
@@ -63,10 +64,11 @@ export default function NewPassphraseForm({ title, children, submitLabel, onSubm
     e.preventDefault()
     if (!ok || busy) return
     setBusy(true) // the first check may take a moment
-    if (!(await isWeak(pass, email))) return run()
+    const found = await passwordQuality(pass, email)
+    if (found === 'good') return run()
     setBusy(false)
     setFailed(false)
-    setWarning(confirmWord('weak'))
+    setWarning({ word: confirmWord('weak'), quality: found })
   }
 
   const failure = failed && (
@@ -78,13 +80,13 @@ export default function NewPassphraseForm({ title, children, submitLabel, onSubm
   if (warning)
     return (
       <div className="vault-panel">
-        <WordForm word={warning} submitLabel="Usar este contrasinal" busy={busy} onConfirm={() => void run()}>
-          <h2>Este contrasinal é feble</h2>
+        <WordForm word={warning.word} submitLabel="Usar este contrasinal" busy={busy} onConfirm={() => void run()}>
+          <h2>Queres usar este contrasinal?</h2>
+          <PasswordQuality quality={warning.quality} />
           <p>
-            É doado de adiviñar. <strong>Quen o acerte podería ver os datos dos teus pacientes</strong>, e ti es
+            <strong>Quen o acerte podería ver os datos dos teus pacientes</strong>, e ti es
             responsable de protexelos.
           </p>
-          <p>Se lle engades dúas ou tres palabras, será moito máis seguro.</p>
         </WordForm>
         {failure}
         <IonButton expand="block" fill="outline" disabled={busy} onClick={() => setWarning(null)}>
@@ -125,11 +127,7 @@ export default function NewPassphraseForm({ title, children, submitLabel, onSubm
         {pass && missing > 0 && (
           <p className="vault-hint">{missing === 1 ? 'Falta 1 carácter.' : `Faltan ${missing} caracteres.`}</p>
         )}
-        {quality && (
-          <p className="vault-hint">
-            {quality.weak ? 'Feble: é doado de adiviñar. Engade unha ou dúas palabras.' : 'Bo contrasinal.'}
-          </p>
-        )}
+        {quality && <PasswordQuality quality={quality} />}
       </div>
       {pass2 && pass !== pass2 && <p className="vault-hint">Os dous contrasinais non son iguais.</p>}
       {failure}

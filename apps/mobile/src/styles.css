@@ -306,6 +306,27 @@ ion-item.selected h2 {
   color: var(--ion-color-medium);
   font-size: 0.9em;
 }
+.password-quality {
+  --tint: var(--ion-color-danger-rgb);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-inline-start: 5px solid rgb(var(--tint));
+  background: rgba(var(--tint), 0.16); /* the text keeps its own color: yellow on white could not be read */
+}
+.password-quality.fair {
+  --tint: var(--ion-color-warning-rgb);
+}
+.password-quality.good {
+  --tint: var(--ion-color-success-rgb);
+}
+.password-quality ion-icon {
+  flex: none;
+  font-size: 26px;
+}
 .vault-answer::part(label) {
   white-space: normal; /* long answers wrap instead of ending in an ellipsis */
 }
