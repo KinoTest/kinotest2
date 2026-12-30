@@ -21,8 +21,8 @@ import {
 import type { KeyWrapInput, VaultState } from '@kinotest/shared'
 import type { OpenVault } from './vaultKey.ts'
 
-/** Minimum length of the passphrase. Several words are easier to remember than a short password with symbols. */
-export const MIN_PASSPHRASE = 12
+/** Minimum length of the passphrase. Above it, a weak one can still be used after a warning (passwordQuality.ts). */
+export const MIN_PASSPHRASE = 6
 
 /** Long but trivial: few different characters («aaaaaaaaaaaa», «121212121212») or a run («123456789012», «abcdefghijkl»). */
 export function isTooSimple(passphrase: string): boolean {
