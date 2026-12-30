@@ -1,6 +1,7 @@
 import type { Bytes } from '@kinotest/crypto'
 import type { VaultState } from '@kinotest/shared'
 import { useEffect, useRef, useState } from 'react'
+import type { VaultKeyMode } from '../lib/keyError.ts'
 import {
   hasPassphrase,
   importMasterKey,
@@ -13,7 +14,7 @@ import {
 import { unlockVault } from '../lib/vaultKey.ts'
 import NewPassphraseForm, { passphraseHint } from './NewPassphraseForm.tsx'
 import VaultReset from './VaultReset.tsx'
-import VaultKeyForm, { type VaultKeyMode } from './VaultKeyForm.tsx'
+import VaultKeyForm from './VaultKeyForm.tsx'
 
 type Props = {
   state: Extract<VaultState, { setup: true }>

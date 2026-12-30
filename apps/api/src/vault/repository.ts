@@ -27,6 +27,9 @@ const wrapRow = (userId: string, w: WrapData) => ({
   params: w.params ?? Prisma.DbNull,
 })
 
+/** The therapist has just shown that they have the recovery key. */
+const checkedNow = () => ({ recoveryCheckedAt: new Date(), recoverySkips: 0, recoverySkippedUntil: null })
+
 /** A unique-constraint violation (an id or a vault that already exists). */
 export const isConflict = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
 
@@ -62,6 +65,13 @@ export const vaultRepository = {
   isCurrent: async (userId: string, generation: string) =>
     (await prisma.vault.count({ where: { userId, generation } })) > 0,
 
+  /** Puts the check off. Nothing if it already is: two tabs asking at once count as one. */
+  skipRecoveryCheck: (userId: string, now: Date, until: Date) =>
+    prisma.vault.updateMany({
+      where: { userId, OR: [{ recoverySkippedUntil: null }, { recoverySkippedUntil: { lte: now } }] },
+      data: { recoverySkips: { increment: 1 }, recoverySkippedUntil: until },
+    }),
+
   /**
    * Adds a wrapped copy or replaces the one of the same kind and ref. A new recovery key counts as checked.
    * False if the vault is no longer the one of `generation`.
@@ -75,7 +85,7 @@ export const vaultRepository = {
         create: row,
         update: { wrapped: row.wrapped, salt: row.salt, params: row.params },
       })
-      if (w.kind === 'recovery') await tx.vault.update({ where: { userId }, data: { recoveryCheckedAt: new Date() } })
+      if (w.kind === 'recovery') await tx.vault.update({ where: { userId }, data: checkedNow() })
       return true
     }),
 
@@ -87,7 +97,7 @@ export const vaultRepository = {
   },
 
   async recoveryChecked(userId: string) {
-    const { count } = await prisma.vault.updateMany({ where: { userId }, data: { recoveryCheckedAt: new Date() } })
+    const { count } = await prisma.vault.updateMany({ where: { userId }, data: checkedNow() })
     return count > 0
   },
 

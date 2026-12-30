@@ -5,6 +5,7 @@ import DeepLinks from './components/DeepLinks.tsx'
 import MainTabs from './components/MainTabs.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
 import VaultGate from './components/VaultGate.tsx'
+import VaultReminder from './components/VaultReminder.tsx'
 import Login from './pages/Login.tsx'
 import VaultResetConfirm from './pages/VaultResetConfirm.tsx'
 import Verify from './pages/Verify.tsx'
@@ -15,6 +16,7 @@ export default function App() {
       <IonReactRouter>
         <DeepLinks />
         <VaultGate />
+        <VaultReminder />
         <IonRouterOutlet>
           <Route path="/login" element={<Login />} />
           <Route path="/auth/verify" element={<Verify />} />

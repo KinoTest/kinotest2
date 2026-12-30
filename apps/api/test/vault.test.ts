@@ -73,6 +73,8 @@ describe('vault: keys', () => {
     const { body } = await api().get('/api/me/vault').set(auth).expect(200)
     expect(body.wraps.map((w: { kind: string }) => w.kind).sort()).toEqual(['passphrase', 'prf', 'recovery'])
     expect(body.wraps.find((w: { kind: string }) => w.kind === 'recovery').wrapped).toBe(wrapped('new'))
+    expect(body.recoveryDue).toBe(false)
+    expect(outbox.filter((m) => m.subject.includes('código de recuperación novo'))).toHaveLength(1) // not for the passkey
     expect(new Date(body.recoveryCheckedAt).getFullYear()).toBeGreaterThan(2020)
   })
 
@@ -96,6 +98,31 @@ describe('vault: keys', () => {
     await api().post('/api/me/vault/recovery-check').set(auth).expect(204)
     const { body } = await api().get('/api/me/vault').set(auth).expect(200)
     expect(new Date(body.recoveryCheckedAt).getFullYear()).toBeGreaterThan(2020)
+  })
+
+  it('asks for the recovery key twice a year, and again a week after being put off', async () => {
+    const DAY = 24 * 60 * 60 * 1000
+    const auth = await withVault()
+    const state = async () => {
+      const { recoveryDue, recoverySkips } = (await api().get('/api/me/vault').set(auth).expect(200)).body
+      return { recoveryDue, recoverySkips }
+    }
+    const ago = (days: number) => new Date(Date.now() - days * DAY)
+    const skip = () => api().post('/api/me/vault/recovery-check/skip').set(auth).expect(204)
+    expect(await state()).toEqual({ recoveryDue: false, recoverySkips: 0 })
+    await prisma.vault.updateMany({ data: { recoveryCheckedAt: ago(181) } })
+    expect((await state()).recoveryDue).toBe(false)
+    await prisma.vault.updateMany({ data: { recoveryCheckedAt: ago(183) } })
+    expect((await state()).recoveryDue).toBe(true)
+    await skip()
+    await skip() // another tab: counts once
+    expect(await state()).toEqual({ recoveryDue: false, recoverySkips: 1 })
+    const { recoverySkippedUntil } = await prisma.vault.findFirstOrThrow()
+    expect((recoverySkippedUntil!.getTime() - Date.now()) / DAY).toBeCloseTo(7, 1)
+    await prisma.vault.updateMany({ data: { recoverySkippedUntil: ago(0) } })
+    expect(await state()).toEqual({ recoveryDue: true, recoverySkips: 1 })
+    await api().post('/api/me/vault/recovery-check').set(auth).expect(204)
+    expect(await state()).toEqual({ recoveryDue: false, recoverySkips: 0 })
   })
 
   it("another therapist's vault is invisible", async () => {

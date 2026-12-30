@@ -1,11 +1,12 @@
 import { isEncryptedExport } from '@kinotest/crypto'
-import { IonButton, IonInput, IonItem, IonList, IonSpinner } from '@ionic/react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { IonButton, IonSpinner } from '@ionic/react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, useSession } from '../lib/session.ts'
 import { parseExportText, type TransferPatient } from '../lib/transferFile.ts'
 import { fileError, patientsText, sessionsText } from '../lib/transferText.ts'
 import { getVaultState, requestReset } from '../lib/vault.ts'
 import { Failure, FileButton, FilePassword } from './ExportFile.tsx'
+import WordForm from './WordForm.tsx'
 
 type Step =
   | { name: 'calm' }
@@ -33,7 +34,6 @@ const POLL_MS = 4000
 export default function VaultReset({ generation, onBack, onReset }: Props) {
   const email = useSession()?.user.email
   const [step, setStep] = useState<Step>({ name: 'calm' })
-  const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -156,11 +156,12 @@ export default function VaultReset({ generation, onBack, onReset }: Props) {
     )
   } else if (step.name === 'confirm')
     body = (
-      <form
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault()
-          if (typed.trim().toLowerCase() === WORD && !busy) void send()
-        }}
+      <WordForm
+        word={WORD}
+        submitLabel="Enviar a ligazón"
+        after="Enviarémosche unha ligazón ao correo para confirmalo."
+        busy={busy}
+        onConfirm={() => void send()}
       >
         <h2>Empezar desde cero</h2>
         <p>
@@ -173,25 +174,7 @@ export default function VaultReset({ generation, onBack, onReset }: Props) {
           recuperalos. Despois bórranse para sempre.
         </p>
         <p>As túas terapias non cambian.</p>
-        <p>
-          Para continuar, escribe a palabra <strong>{WORD}</strong>. Enviarémosche unha ligazón ao correo para confirmalo.
-        </p>
-        <IonList inset>
-          <IonItem>
-            <IonInput
-              label="Palabra"
-              labelPlacement="stacked"
-              autocomplete="off"
-              autocapitalize="off"
-              value={typed}
-              onIonInput={(e) => setTyped(String(e.detail.value ?? ''))}
-            />
-          </IonItem>
-        </IonList>
-        <IonButton type="submit" expand="block" color="danger" disabled={busy || typed.trim().toLowerCase() !== WORD}>
-          {busy ? <IonSpinner name="crescent" /> : 'Enviar a ligazón'}
-        </IonButton>
-      </form>
+      </WordForm>
     )
   else {
     back = { label: 'Cancelar', onClick: onBack }

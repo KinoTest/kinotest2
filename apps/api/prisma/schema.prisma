@@ -111,15 +111,17 @@ enum KeyWrapKind {
 
 // One per therapist, created at the first setup.
 model Vault {
-  userId            String    @id
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  generation        String    @default(uuid()) // a new one after starting over: devices with the old key are refused
-  quizVersion       Int // version of the quiz texts the therapist answered at setup
-  quizAnsweredAt    DateTime
-  recoveryCheckedAt DateTime // last time the recovery key was set up or checked (periodic check)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  wraps             KeyWrap[]
+  userId               String    @id
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generation           String    @default(uuid()) // a new one after starting over: devices with the old key are refused
+  quizVersion          Int // version of the quiz texts the therapist answered at setup
+  quizAnsweredAt       DateTime
+  recoveryCheckedAt    DateTime // last time the recovery key was set up or checked (periodic check)
+  recoverySkips        Int       @default(0) // times in a row the check was put off
+  recoverySkippedUntil DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  wraps                KeyWrap[]
 }
 
 // A wrapped copy of the master key. `ref` names the instance (passkey credential id, PIN device) or is ''.

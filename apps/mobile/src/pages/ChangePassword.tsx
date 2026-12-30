@@ -1,4 +1,3 @@
-import type { Bytes } from '@kinotest/crypto'
 import {
   IonBackButton,
   IonButtons,
@@ -8,12 +7,14 @@ import {
   useIonRouter,
   useIonToast,
 } from '@ionic/react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import NewPassphraseForm, { passphraseHint } from '../components/NewPassphraseForm.tsx'
 import PageTitle from '../components/PageTitle.tsx'
-import VaultKeyForm, { type VaultKeyMode } from '../components/VaultKeyForm.tsx'
+import VaultKeyForm from '../components/VaultKeyForm.tsx'
 import VaultPage from '../components/VaultPage.tsx'
-import { getVaultState, openWithPassphrase, openWithRecoveryKey, passphraseWrap, putWrap, wipe } from '../lib/vault.ts'
+import type { VaultKeyMode } from '../lib/keyError.ts'
+import { useRawKey } from '../lib/useRawKey.ts'
+import { passphraseWrap, putWrap } from '../lib/vault.ts'
 
 /** /patients/password: a new password («contrasinal») for the patients' data, with the current one or, if forgotten, the recovery key. */
 export default function ChangePassword() {
@@ -28,32 +29,15 @@ function ChangePasswordContent() {
   const [checked, setChecked] = useState(false)
   const [presentToast] = useIonToast()
   const router = useIonRouter()
-  // The raw master key between checking who asks and the new password: only in memory, wiped as soon as possible.
-  const raw = useRef<Bytes | null>(null)
-  const generation = useRef('')
-  const gone = useRef(false)
-  useEffect(() => {
-    gone.current = false
-    return () => {
-      gone.current = true
-      if (raw.current) wipe(raw.current)
-      raw.current = null
-    }
-  }, [])
+  const raw = useRawKey()
 
   const check = async (mode: VaultKeyMode, value: string) => {
-    const state = await getVaultState() // fresh: it may have been changed on another device
-    if (!state.setup) throw new Error('Sen configurar')
-    const bytes = await (mode === 'passphrase' ? openWithPassphrase(state, value) : openWithRecoveryKey(state, value))
-    if (gone.current) return wipe(bytes) // locked or left meanwhile
-    raw.current = bytes
-    generation.current = state.generation
-    setChecked(true)
+    if (await raw.open(mode, value)) setChecked(true)
   }
 
   const save = async (passphrase: string) => {
-    if (!raw.current) throw new Error('Sen chave')
-    await putWrap({ generation: generation.current }, await passphraseWrap(raw.current, passphrase))
+    const { bytes, generation } = raw.get()
+    await putWrap({ generation }, await passphraseWrap(bytes, passphrase))
     void presentToast({ message: 'Contrasinal cambiado.', duration: 3000 })
     router.push('/patients', 'back')
   }

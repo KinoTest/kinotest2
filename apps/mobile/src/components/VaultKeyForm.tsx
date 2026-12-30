@@ -1,15 +1,6 @@
-import { CryptoError } from '@kinotest/crypto'
 import { IonButton, IonInput, IonItem, IonList, IonSpinner, IonText } from '@ionic/react'
 import { useState, type FormEvent } from 'react'
-
-export type VaultKeyMode = 'passphrase' | 'recovery'
-
-const message = (err: unknown, mode: VaultKeyMode) => {
-  if (err instanceof CryptoError && err.code === 'decrypt')
-    return mode === 'passphrase' ? 'O contrasinal non é correcto.' : 'Ese non é o teu código de recuperación.'
-  if (err instanceof CryptoError) return 'Revisa o código: son 28 letras e números, en grupos de catro.'
-  return 'Non se puido abrir. Téntao de novo.'
-}
+import { keyError, type VaultKeyMode } from '../lib/keyError.ts'
 
 type Props = {
   title: string
@@ -41,7 +32,7 @@ export default function VaultKeyForm({ title, text, label, submitLabel, hasPassp
     try {
       await onSubmit(mode, value)
     } catch (err) {
-      setError(message(err, mode))
+      setError(keyError(err, mode))
     }
     setBusy(false)
   }

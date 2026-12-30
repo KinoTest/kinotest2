@@ -8,7 +8,6 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
-  IonInput,
   IonItem,
   IonLabel,
   IonList,
@@ -17,14 +16,17 @@ import {
   IonToolbar,
 } from '@ionic/react'
 import { arrowBack } from 'ionicons/icons'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Failure, FileButton, FilePassword } from '../components/ExportFile.tsx'
 import NewPassphraseForm, { passphraseHint } from '../components/NewPassphraseForm.tsx'
 import PageTitle from '../components/PageTitle.tsx'
-import VaultKeyForm, { type VaultKeyMode } from '../components/VaultKeyForm.tsx'
+import VaultKeyForm from '../components/VaultKeyForm.tsx'
 import VaultPage from '../components/VaultPage.tsx'
+import WordForm from '../components/WordForm.tsx'
+import { confirmWord } from '../lib/confirmWord.ts'
+import type { VaultKeyMode } from '../lib/keyError.ts'
 import { listPatients } from '../lib/patients.ts'
-import { confirmWord, exportPlain, exportProtected, hasPatients, importIntoAccount, readArchive } from '../lib/transfer.ts'
+import { exportPlain, exportProtected, hasPatients, importIntoAccount, readArchive } from '../lib/transfer.ts'
 import { parseExportText, type ImportResult, type TransferPatient } from '../lib/transferFile.ts'
 import { count, fileError, patientsText, sessionsText } from '../lib/transferText.ts'
 import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
@@ -331,13 +333,11 @@ function Menu({ busy, onProtected, onPlain, onFile, onArchive }: MenuProps) {
 
 /** The reminder (its version is PLAIN_TEXT_VERSION), a word to type, and then whose data to export. */
 function PlainExport({ onDone }: { onDone: (unreadable: number) => void }) {
-  const [word] = useState(confirmWord)
-  const [typed, setTyped] = useState('')
+  const [word] = useState(() => confirmWord('export'))
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [patients, reload] = useLoad('patients', listPatients)
-  const ok = typed.trim().toLowerCase() === word
 
   const run = async (patientId?: string) => {
     setBusy(true)
@@ -352,12 +352,7 @@ function PlainExport({ onDone }: { onDone: (unreadable: number) => void }) {
 
   if (!confirmed)
     return (
-      <form
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault()
-          if (ok) setConfirmed(true)
-        }}
-      >
+      <WordForm word={word} submitLabel="Seguinte" onConfirm={() => setConfirmed(true)}>
         <h2>Pénsao antes de seguir</h2>
         <p>
           <strong>Calquera que teña o ficheiro poderá ler os datos dos teus pacientes.</strong> Son datos de saúde e ti es
@@ -367,25 +362,7 @@ function PlainExport({ onDone }: { onDone: (unreadable: number) => void }) {
           Úsao só de xeito excepcional, por exemplo se unha persoa che pide os seus datos. Para gardar unha copia, exporta
           con contrasinal.
         </p>
-        <p>
-          Para continuar, escribe a palabra <strong>{word}</strong>.
-        </p>
-        <IonList inset>
-          <IonItem>
-            <IonInput
-              label="Palabra"
-              labelPlacement="stacked"
-              autocomplete="off"
-              autocapitalize="off"
-              value={typed}
-              onIonInput={(e) => setTyped(String(e.detail.value ?? ''))}
-            />
-          </IonItem>
-        </IonList>
-        <IonButton type="submit" expand="block" color="danger" disabled={!ok}>
-          Seguinte
-        </IonButton>
-      </form>
+      </WordForm>
     )
 
   return (

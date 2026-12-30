@@ -1,6 +1,6 @@
 import { encryptExport, type MasterKey } from '@kinotest/crypto'
 import type { ExportRecordInput, EncryptedPatient, EncryptedSession } from '@kinotest/shared'
-import { downloadText } from './download.ts'
+import { downloadText, today } from './download.ts'
 import { apiJson } from './http.ts'
 import { addPatient, patientIds, readPatients } from './patients.ts'
 import { openPatient, openRows, openSession } from './records.ts'
@@ -11,10 +11,6 @@ import { getMasterKey, keepUnlocked, requireMasterKey } from './vaultKey.ts'
 
 /** Version of the reminder shown before exporting without a password (pages/Transfer.tsx): raise it if it changes. */
 export const PLAIN_TEXT_VERSION = 1
-
-/** What the therapist types to confirm it, a different one each time. */
-const CONFIRM_WORDS = ['exportar', 'gardar', 'continuar', 'entendo', 'acepto']
-export const confirmWord = (): string => CONFIRM_WORDS[Math.floor(Math.random() * CONFIRM_WORDS.length)]!
 
 const recordExport = (vault: { generation: string }, body: ExportRecordInput): Promise<void> =>
   vaultJson<void>(vault, '/exports', { method: 'POST', body })
@@ -71,8 +67,6 @@ export async function readArchive(archiveId: string, oldKey: MasterKey): Promise
   }
   return { patients, unreadable }
 }
-
-const today = () => new Date().toLocaleDateString('sv') // YYYY-MM-DD, local
 
 /** The whole account, encrypted with a password of its own. Returns how many damaged records were left out. */
 export async function exportProtected(password: string): Promise<number> {

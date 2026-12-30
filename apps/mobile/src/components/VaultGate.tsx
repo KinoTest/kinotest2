@@ -1,12 +1,13 @@
 import type { VaultState } from '@kinotest/shared'
 import { IonButton, IonSpinner } from '@ionic/react'
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useSession } from '../lib/session.ts'
 import { clearDrafts, useHasDrafts } from '../lib/drafts.ts'
 import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
 import { getVaultState } from '../lib/vault.ts'
 import { useMasterKey } from '../lib/vaultKey.ts'
+import VaultLayer from './VaultLayer.tsx'
 import VaultSetup from './VaultSetup.tsx'
 import VaultUnlock from './VaultUnlock.tsx'
 
@@ -15,11 +16,7 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; sta
 /** The section that needs the master key (patients and sessions). Therapies never ask for it. */
 const LOCKED_SECTION = '/patients'
 
-/**
- * Covers the Patients section while the data is locked: first setup or unlock. It is a layer over the pages, not a
- * page: Ionic keeps the section's pages mounted and must not swap their IonPage, and the tab bar stays usable so the
- * therapist can go to Therapies. The pages underneath are made inert (no focus, no clicks, hidden from screen readers).
- */
+/** Covers the Patients section (VaultLayer) while the data is locked: first setup or unlock. */
 export default function VaultGate() {
   const session = useSession()
   const key = useMasterKey()
@@ -27,7 +24,6 @@ export default function VaultGate() {
   const active = !!session && !key && pathname.startsWith(LOCKED_SECTION)
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [bottom, setBottom] = useState(0)
 
   // Another account may sign in: start again from the API.
   const signedIn = !!session
@@ -60,32 +56,6 @@ export default function VaultGate() {
     }
   }, [active, attempt])
 
-  // Leave the tab bar uncovered, and make the pages underneath inert.
-  // After a reload the gate can mount before the tabs: wait for them (one check per frame).
-  useLayoutEffect(() => {
-    if (!active) return
-    let frame = 0
-    let bar: Element | null = null
-    let outlet: Element | null = null
-    const observer = new ResizeObserver(() => setBottom(bar?.getBoundingClientRect().height ?? 0))
-    const attach = () => {
-      bar = document.querySelector('ion-tab-bar')
-      outlet = document.querySelector('ion-tabs ion-router-outlet')
-      if (!bar || !outlet) {
-        frame = requestAnimationFrame(attach)
-        return
-      }
-      observer.observe(bar)
-      outlet.setAttribute('inert', '')
-    }
-    attach()
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      outlet?.removeAttribute('inert')
-    }
-  }, [active])
-
   if (!active) return null
 
   let body
@@ -100,9 +70,5 @@ export default function VaultGate() {
   else if (!load.state.setup) body = <VaultSetup onDone={() => setAttempt((n) => n + 1)} />
   else body = <VaultUnlock key={load.state.generation} state={load.state} onReset={() => setAttempt((n) => n + 1)} />
 
-  return (
-    <div className="vault-gate" style={{ bottom }} role="dialog" aria-modal="true" aria-label="Datos protexidos dos pacientes">
-      {body}
-    </div>
-  )
+  return <VaultLayer label="Datos protexidos dos pacientes">{body}</VaultLayer>
 }

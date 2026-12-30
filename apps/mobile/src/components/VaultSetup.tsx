@@ -1,57 +1,21 @@
-import { parseRecoveryKey, type MasterKey } from '@kinotest/crypto'
+import type { MasterKey } from '@kinotest/crypto'
 import type { KeyWrapInput } from '@kinotest/shared'
-import {
-  IonButton,
-  IonCheckbox,
-  IonInput,
-  IonItem,
-  IonList,
-  IonRadio,
-  IonRadioGroup,
-  IonSpinner,
-  IonText,
-  useIonToast,
-} from '@ionic/react'
-import { useState, type FormEvent } from 'react'
+import { IonButton, IonItem, IonList, IonRadio, IonRadioGroup, IonText } from '@ionic/react'
+import { useState } from 'react'
 import { ApiError } from '../lib/session.ts'
 import { prepareSetup, saveSetup } from '../lib/vault.ts'
 import { unlockVault } from '../lib/vaultKey.ts'
-import { downloadText } from '../lib/download.ts'
 import { QUIZ, QUIZ_VERSION } from '../lib/vaultQuiz.ts'
 import NewPassphraseForm, { passphraseHint } from './NewPassphraseForm.tsx'
+import NewRecoveryCode from './NewRecoveryCode.tsx'
 
-type Prepared = { recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }
 type Step =
   | { name: 'intro' }
   | { name: 'quiz'; index: number }
   | { name: 'passphrase' }
-  | ({ name: 'recovery' } & Prepared)
-  | ({ name: 'confirm' } & Prepared)
+  | { name: 'recovery'; recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }
 
 type Props = { onDone: () => void }
-
-/** Same bytes, whatever the case, spaces or dashes typed (see parseRecoveryKey). */
-async function sameKey(typed: string, shown: string) {
-  try {
-    const [a, b] = await Promise.all([parseRecoveryKey(typed), parseRecoveryKey(shown)])
-    return a.every((x, i) => x === b[i])
-  } catch {
-    return false
-  }
-}
-
-function downloadCode(text: string) {
-  const body = [
-    'Kinotest: código de recuperación',
-    '',
-    text,
-    '',
-    'Se esqueces o contrasinal, este código permíteche ver de novo os datos dos teus pacientes.',
-    'Gárdao nun lugar seguro, mellor nun sitio distinto do teu correo.',
-    'Se perdes o contrasinal e este código, os datos só poderán recuperarse se gardaches unha copia dos mesmos.',
-  ].join('\n')
-  downloadText('kinotest-codigo-recuperacion.txt', body, 'text/plain')
-}
 
 /**
  * First setup of the encryption: a short explanation, the three questions, the password («contrasinal») and the
@@ -62,11 +26,6 @@ export default function VaultSetup({ onDone }: Props) {
   const [step, setStep] = useState<Step>({ name: 'intro' })
   const [answer, setAnswer] = useState<number | null>(null)
   const [wrong, setWrong] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [typed, setTyped] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [presentToast] = useIonToast()
 
   if (step.name === 'intro')
     return (
@@ -160,96 +119,19 @@ export default function VaultSetup({ onDone }: Props) {
       </NewPassphraseForm>
     )
 
-  if (step.name === 'recovery')
-    return (
-      <div className="vault-panel">
-        <h2>Garda o teu código de recuperación</h2>
-        <p>
-          Se algún día esqueces o contrasinal, con este código poderás ver de novo os datos. Gárdao nun lugar seguro:
-          descárgao, imprímeo ou anótao. Mellor nun sitio distinto do teu correo.
-        </p>
-        {/* Breaks only after a dash, never inside a group (copying still gives the plain text: see Copiar). */}
-        <p className="vault-key">{step.recoveryText.replace(/-/g, '-\u200b')}</p>
-        <IonButton expand="block" fill="outline" onClick={() => downloadCode(step.recoveryText)}>
-          Descargar
-        </IonButton>
-        <IonButton
-          expand="block"
-          fill="outline"
-          onClick={() =>
-            void navigator.clipboard
-              .writeText(step.recoveryText)
-              .then(() => presentToast({ message: 'Copiado', duration: 1500 }))
-          }
-        >
-          Copiar
-        </IonButton>
-        <IonText color="danger">
-          <p>
-            Se perdes o contrasinal e este código, os datos dos teus pacientes só poderán recuperarse se gardaches unha
-            copia dos mesmos.
-          </p>
-        </IonText>
-        <IonItem lines="none">
-          <IonCheckbox checked={saved} onIonChange={(e) => setSaved(e.detail.checked)} labelPlacement="end" justify="start">
-            Gardei o código nun lugar seguro
-          </IonCheckbox>
-        </IonItem>
-        <IonButton expand="block" disabled={!saved} onClick={() => setStep({ ...step, name: 'confirm' })}>
-          Seguinte
-        </IonButton>
-      </div>
-    )
-
-  const confirm = async (e: FormEvent) => {
-    e.preventDefault()
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    if (!(await sameKey(typed, step.recoveryText))) {
-      setError('Non é igual ao código que che demos. Revísao.')
-      setBusy(false)
-      return
-    }
-    try {
-      const { generation } = await saveSetup(step.wraps, QUIZ_VERSION)
-      unlockVault({ ...step.key, generation })
-      onDone()
-    } catch (err) {
-      // 409: another device finished the setup first; its keys are the ones that count.
-      if (err instanceof ApiError && err.status === 409) onDone()
-      else setError('Non se puido gardar. Téntao de novo.')
-      setBusy(false)
-    }
-  }
-
   return (
-    <form className="vault-panel" onSubmit={(e) => void confirm(e)}>
-      <h2>Escribe o código de recuperación</h2>
-      <p>Escríbeo tal como o gardaches. Así comprobamos que está ben.</p>
-      <IonList inset>
-        <IonItem>
-          <IonInput
-            label="Código de recuperación"
-            labelPlacement="stacked"
-            autocomplete="off"
-            autocapitalize="off"
-            value={typed}
-            onIonInput={(e) => setTyped(String(e.detail.value ?? ''))}
-          />
-        </IonItem>
-      </IonList>
-      {error && (
-        <IonText color="danger">
-          <p>{error}</p>
-        </IonText>
-      )}
-      <IonButton type="submit" expand="block" disabled={!typed || busy}>
-        {busy ? <IonSpinner name="crescent" /> : 'Rematar'}
-      </IonButton>
-      <IonButton fill="clear" expand="block" disabled={busy} onClick={() => setStep({ ...step, name: 'recovery' })}>
-        Volver ao código
-      </IonButton>
-    </form>
+    <NewRecoveryCode
+      text={step.recoveryText}
+      onConfirmed={async () => {
+        try {
+          const { generation } = await saveSetup(step.wraps, QUIZ_VERSION)
+          unlockVault({ ...step.key, generation })
+        } catch (err) {
+          // 409: another device finished the setup first; its keys are the ones that count.
+          if (!(err instanceof ApiError && err.status === 409)) throw err
+        }
+        onDone()
+      }}
+    />
   )
 }

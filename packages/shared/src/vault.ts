@@ -112,6 +112,9 @@ export type VaultState =
       generation: string
       quizVersion: number
       recoveryCheckedAt: string
+      /** Time to ask for the recovery key again, and how many times in a row it was put off. */
+      recoveryDue: boolean
+      recoverySkips: number
       wraps: StoredWrap[]
       archives: VaultArchiveInfo[]
     }
