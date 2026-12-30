@@ -17,6 +17,9 @@ async function setupState() {
     recoveryCheckedAt: new Date().toISOString(),
     recoveryDue: false,
     recoverySkips: 0,
+    copyDue: false,
+    copySkips: 0,
+    lastCopyAt: null,
     wraps: prepared.wraps.map((w) => ({
       kind: w.kind,
       ref: w.ref ?? '',

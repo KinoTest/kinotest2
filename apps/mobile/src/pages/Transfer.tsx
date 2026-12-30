@@ -20,6 +20,7 @@ import { useState, type ReactNode } from 'react'
 import { Failure, FileButton, FilePassword } from '../components/ExportFile.tsx'
 import NewPassphraseForm, { passphraseHint } from '../components/NewPassphraseForm.tsx'
 import PageTitle from '../components/PageTitle.tsx'
+import { Exported, ProtectedExport, Unreadable } from '../components/ProtectedExport.tsx'
 import VaultKeyForm from '../components/VaultKeyForm.tsx'
 import VaultPage from '../components/VaultPage.tsx'
 import WordForm from '../components/WordForm.tsx'
@@ -61,14 +62,6 @@ export default function Transfer() {
     </VaultPage>
   )
 }
-
-const Unreadable = ({ n }: { n: number }) =>
-  n > 0 && (
-    <Failure>
-      {count(n, 'ficha ou sesión non se puido abrir e non vai', 'fichas ou sesións non se puideron abrir e non van')} no
-      ficheiro.
-    </Failure>
-  )
 
 function TransferContent() {
   const [step, setStep] = useState<Step>({ name: 'menu' })
@@ -152,41 +145,11 @@ function TransferContent() {
       />
     )
   else if (step.name === 'protected')
-    body = (
-      <NewPassphraseForm
-        key="protected"
-        separate
-        title="Contrasinal do ficheiro"
-        submitLabel="Exportar"
-        error="Non se puido exportar. Téntao de novo."
-        onSubmit={async (password) => go({ name: 'exported', plain: false, unreadable: await exportProtected(password) })}
-      >
-        <p>O ficheiro levará todos os teus pacientes coas súas sesións.</p>
-        <p>
-          Crea un contrasinal para el. Farache falta para abrilo: <strong>se o esqueces, ninguén poderá abrir o ficheiro.</strong>
-        </p>
-        {passphraseHint}
-      </NewPassphraseForm>
-    )
+    body = <ProtectedExport onDone={(unreadable) => go({ name: 'exported', plain: false, unreadable })} />
   else if (step.name === 'plain')
     body = <PlainExport onDone={(unreadable) => go({ name: 'exported', plain: true, unreadable })} />
   else if (step.name === 'exported')
-    body = (
-      <>
-        <h2>Ficheiro exportado</h2>
-        <p>Búscao nas descargas deste dispositivo e gárdao nun lugar seguro.</p>
-        {step.plain ? (
-          <p>Calquera que teña o ficheiro pode lelo. Bórrao cando non o precises.</p>
-        ) : (
-          <p>Garda tamén o seu contrasinal, mellor nun sitio distinto.</p>
-        )}
-        <p>As imaxes dos remedios non van no ficheiro.</p>
-        <Unreadable n={step.unreadable} />
-        <IonButton expand="block" onClick={() => go({ name: 'menu' })}>
-          Feito
-        </IonButton>
-      </>
-    )
+    body = <Exported plain={step.plain} unreadable={step.unreadable} onDone={() => go({ name: 'menu' })} />
   else if (step.name === 'password') body = <FilePassword text={step.text} onOpen={opened} />
   else if (step.name === 'backup')
     body = (

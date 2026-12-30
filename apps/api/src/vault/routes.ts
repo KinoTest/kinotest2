@@ -18,6 +18,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { getAuth } from '../auth/middleware.ts'
 import { validate } from '../middleware.ts'
 import { notifyNewRecoveryKey } from './notices.ts'
+import { isCopyDue, isRecoveryDue, skipUntil } from './reminders.ts'
 import { isConflict, vaultRepository as repo, type Versioned } from './repository.ts'
 import { requestReset } from './reset.ts'
 
@@ -26,11 +27,6 @@ import { requestReset } from './reset.ts'
  * Mounted at /api/me/vault, behind requireAuth. The API never sees a key or a plaintext.
  */
 export const vaultRouter = Router()
-
-const DAY_MS = 24 * 60 * 60 * 1000
-/** The recovery key is asked for twice a year, and again a week after being put off. */
-const RECOVERY_CHECK_MS = 182 * DAY_MS
-const SKIP_MS = 7 * DAY_MS
 
 const notFound = (res: Response) => res.status(404).json({ error: 'Non atopado' })
 const conflict = (res: Response, error: string, extra: object = {}) => res.status(409).json({ error, ...extra })
@@ -54,24 +50,28 @@ async function requireGeneration(req: Request, res: Response, next: NextFunction
   next()
 }
 // Everything that uses the key the app holds. The paths left out: the state, the setup, starting over and archives.
-vaultRouter.use(['/wraps', '/recovery-check', '/exports', '/patients'], requireGeneration)
+vaultRouter.use(['/wraps', '/recovery-check', '/copy-reminder', '/exports', '/patients'], requireGeneration)
 
 // --- Keys ---
 
 vaultRouter.get('/', async (_req, res) => {
   const { userId } = getAuth(res)
   const vault = await repo.getVault(userId)
-  const archives = vault ? await repo.listArchives(userId, new Date()) : []
-  const now = Date.now()
-  const state: VaultState = vault
+  const now = new Date()
+  const [archives, copy] = vault
+    ? await Promise.all([repo.listArchives(userId, now), repo.copyDates(userId, vault.generation)])
+    : [[], null]
+  const state: VaultState = vault && copy
     ? {
         setup: true,
         generation: vault.generation,
         quizVersion: vault.quizVersion,
         recoveryCheckedAt: vault.recoveryCheckedAt.toISOString(),
-        recoveryDue:
-          vault.recoveryCheckedAt.getTime() + RECOVERY_CHECK_MS <= now && (vault.recoverySkippedUntil?.getTime() ?? 0) <= now,
+        recoveryDue: isRecoveryDue(vault, now),
         recoverySkips: vault.recoverySkips,
+        copyDue: isCopyDue(copy, vault.copySkippedUntil, now),
+        copySkips: vault.copySkips,
+        lastCopyAt: copy.lastCopy?.toISOString() ?? null,
         wraps: vault.wraps.map((w) => ({ ...w, createdAt: w.createdAt.toISOString() })),
         archives: archives.map((a) => ({
           id: a.id,
@@ -151,7 +151,13 @@ vaultRouter.post('/recovery-check', async (_req, res) => {
 
 vaultRouter.post('/recovery-check/skip', async (_req, res) => {
   const now = new Date()
-  await repo.skipRecoveryCheck(getAuth(res).userId, now, new Date(now.getTime() + SKIP_MS))
+  await repo.skipRecoveryCheck(getAuth(res).userId, now, skipUntil(now))
+  res.status(204).end()
+})
+
+vaultRouter.post('/copy-reminder/skip', async (_req, res) => {
+  const now = new Date()
+  await repo.skipCopy(getAuth(res).userId, now, skipUntil(now))
   res.status(204).end()
 })
 

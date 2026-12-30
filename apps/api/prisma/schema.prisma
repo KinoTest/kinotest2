@@ -119,6 +119,8 @@ model Vault {
   recoveryCheckedAt    DateTime // last time the recovery key was set up or checked (periodic check)
   recoverySkips        Int       @default(0) // times in a row the check was put off
   recoverySkippedUntil DateTime?
+  copySkips            Int       @default(0) // the same for the reminder to export a copy
+  copySkippedUntil     DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   wraps                KeyWrap[]

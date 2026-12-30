@@ -16,9 +16,10 @@ export const putWrap = (vault: { generation: string }, wrap: KeyWrapInput): Prom
 export const recoveryChecked = (vault: { generation: string }): Promise<void> =>
   vaultJson<void>(vault, '/recovery-check', { method: 'POST' })
 
+export type ReminderKind = 'recovery' | 'copy'
 /** Not now: ask again in a week. */
-export const skipRecoveryCheck = (vault: { generation: string }): Promise<void> =>
-  vaultJson<void>(vault, '/recovery-check/skip', { method: 'POST' })
+export const skipReminder = (vault: { generation: string }, kind: ReminderKind): Promise<void> =>
+  vaultJson<void>(vault, kind === 'recovery' ? '/recovery-check/skip' : '/copy-reminder/skip', { method: 'POST' })
 
 /** First setup, step 2: once the recovery key is confirmed. Returns which setup the key belongs to. */
 export const saveSetup = (wraps: KeyWrapInput[], quizVersion: number): Promise<{ generation: string }> =>

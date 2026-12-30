@@ -115,6 +115,10 @@ export type VaultState =
       /** Time to ask for the recovery key again, and how many times in a row it was put off. */
       recoveryDue: boolean
       recoverySkips: number
+      /** Time to offer a copy, how many times in a row it was put off, and the last export of the whole account. */
+      copyDue: boolean
+      copySkips: number
+      lastCopyAt: string | null
       wraps: StoredWrap[]
       archives: VaultArchiveInfo[]
     }

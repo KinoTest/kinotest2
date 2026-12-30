@@ -97,7 +97,7 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 
 ## Avisos e calidade do contrasinal
 Decidido (30-12-2026): rexistrar todas as exportacións (**feito**), comprobar o código dúas veces ao ano
-(**feito**), ofrecer unha copia tras un mes sen exportación completa e avaliar a calidade do contrasinal en vez da lonxitude.
+(**feito**), ofrecer unha copia tras un mes sen exportación completa (**feito**) e avaliar a calidade do contrasinal en vez da lonxitude.
 
 Matices:
 - **Rexistro (feito):** gardar a `generation`, para que as copias de antes de empezar desde cero non conten. Se falla o rexistro
