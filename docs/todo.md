@@ -3,12 +3,9 @@
 Só tarefas pendentes. Ao rematar unha, bórrase de aquí e, se deixa unha decisión relevante, anótase en
 `docs/decisions.md`.
 
-**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); quedan as decisións abertas do plan, as
-condicións de uso e os *Watch Paths* de Railway.
-
-**Despois:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
+**Seguinte:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
 Primeiro a PWA, fase 1, e o login nunha PWA instalada (sección «PWA»); en paralelo, refacer o plan de merca para a
-web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
+web (sección «Merca»). O cifrado xa funciona; o que queda está na súa sección. Empezar nunha rama nova desde `origin/develop`.
 
 ## Tenda de contidos e editor (`apps/admin`)
 - [ ] Exportar o JSON dunha terapia desde a lista do panel (copia de seguridade e probas).
@@ -67,14 +64,14 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
   resolven: ver `docs/decisions.md`, «Conflitos entre dispositivos»).
 
 ## Cifrado de extremo a extremo de pacientes e sesións
-Plan en `docs/plan-cifrado.md` (borrador). Cando se acepte, as decisións pasan a `docs/decisions.md` e as fases a
-esta sección.
+O feito está en `docs/decisions.md`; o plan, coas fases que quedan, en `docs/plan-cifrado.md`.
 - [ ] Pechar as decisións abertas do plan (tempos de bloqueo, «lembrar neste dispositivo», varios identificadores e
   palabra de confirmación).
 - [ ] Papeleira (postergada, 30-12-2026): poder recuperar durante 30 días os pacientes e as sesións borrados. Protexe
   dos erros propios e de quen roube unha sesión aberta, que hoxe pode borrar sen ter a chave.
-- [ ] Railway: engadir `/packages/crypto/**` e `/packages/ui/**` aos *Watch Paths* da app, e `/packages/ui/**` aos do
-  panel (comprobar no panel de Railway): se non, un cambio só neses paquetes non os desprega.
+- [ ] Esperas tras varios erros co contrasinal ou co código na pantalla de desbloqueo (resto da fase 2).
+- [ ] Passkey con PRF (fase 6) e PIN (fase 7). A lectura sen conexión (fase 8) vai na sección «PWA».
+- [ ] Revisión externa da criptografía antes de lanzar (fase 9).
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves só se recuperan se gardou unha copia;
   e as súas obrigas ao exportar sen cifrar.
 

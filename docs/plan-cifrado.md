@@ -1,7 +1,7 @@
 # Kinotest: plan do cifrado de extremo a extremo de pacientes e sesións
 
-Estado: **borrador**, coas decisións tomadas co propietario entre o 21 e o 28-12-2026. Cando se acepte, as decisións
-pasan a `docs/decisions.md` e as fases a `docs/todo.md`.
+Estado: **fases 1 a 5 feitas** (30-12-2026), agás as esperas tras varios erros. O feito está en `docs/decisions.md` e o
+pendente, en `docs/todo.md`; aquí quedan o plan completo e as decisións abertas.
 
 ## Obxectivo
 Os pacientes e as sesións son datos de saúde (RGPD, art. 9). Cífranse no dispositivo do terapeuta, e a API e a BD só
@@ -176,8 +176,7 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 ## Fases e estimación
 1. Núcleo criptográfico, formatos e tests (1 semana). **Feito**: `packages/crypto` (ver `docs/decisions.md`).
 2. Frase de paso (con esperas e borrado), código de recuperación, comprobación periódica e tres preguntas (1 semana).
-   **Feito en parte**: frase de paso, código e preguntas. Faltan a comprobación periódica, xerar un código novo e as
-   esperas tras varios erros.
+   **Feito**, agás as esperas tras varios erros.
 3. API: bloques cifrados, `KeyWrap`, versións e 409 (4–5 días). **Feito**: `/api/me/vault` (ver `docs/decisions.md`).
 4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas). **Feito**:
    configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
@@ -194,5 +193,5 @@ Total aproximado: 7–9 semanas, sen a revisión externa.
 1. **Bloqueo:** tempos de inactividade (proposta: 15 min no móbil, 5 no escritorio).
 2. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
 3. **Varios identificadores** (segundo correo, teléfono): cando.
-4. **Palabra de confirmación:** a app escolle unha ao chou cada vez (`CONFIRM_WORDS` en `apps/mobile/src/lib/transfer.ts`);
-   queda confirmar a lista.
+4. **Palabra de confirmación:** a app escolle unha ao chou cada vez (`apps/mobile/src/lib/confirmWord.ts`);
+   queda confirmar as listas.
