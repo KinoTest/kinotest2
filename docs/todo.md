@@ -71,6 +71,14 @@ O feito está en `docs/decisions.md`; o plan, coas fases que quedan, en `docs/pl
 - [ ] Passkey: probala en dispositivos reais (iPhone, Android, Mac e Windows 11), en Staging: activar, abrir, quitar e abrir
   noutro dispositivo coa mesma conta de Apple ou Google. Antes de Production, decidir o dominio da app (cambialo obriga
   a crealas de novo).
+- [ ] **Próxima sesión.** Passkey, dúas tarefas coa mesma detección (`apps/mobile/src/lib/passkey.ts`):
+  - se o navegador non a admite, **agochar todas as opcións relativas**, sen mensaxe ningunha: a do menú «⋮», o botón ao
+    desbloquear, ao cambiar o contrasinal e ao crear un código novo, e o paso da configuración inicial. Agora só se mira
+    se existe WebAuthn, e Firefox en Linux ofrécea pero só admite chaves físicas USB (pide premer unha). Idea:
+    `PublicKeyCredential.getClientCapabilities()` (autenticador do dispositivo ou teléfono por QR); comprobar antes que
+    responden Firefox e Chromium;
+  - ofrecer activala ao rematar a configuración inicial (`VaultSetup`, despois do código de recuperación), cun botón para
+    saltalo e sen volver pedir o contrasinal: a chave mestra acaba de crearse.
 - [ ] O PIN (fase 7) queda postergado. A lectura sen conexión (fase 8) vai na sección «PWA».
 - [ ] Renovar a chave mestra e volver cifrar todo desde a app, ao retirar un dispositivo ou se se sospeita que alguén
   usou o código de recuperación: cambiar o contrasinal ou o código non serve contra quen xa teña a chave. Antes da
@@ -120,7 +128,6 @@ repo (ver `docs/decisions.md`, «App Android (Capacitor)»).
   sesións. Con app e API baixo `kinotest.me` sería posible a cookie `httpOnly` (`up.railway.app` é un sufixo público).
 - [ ] Cabeceira `frame-ancestors 'none'` (contra o *clickjacking*) na app e no panel: a CSP vai nun `<meta>`, que non a
   admite. Precisa un `Caddyfile` propio en Railway; facelo xunto coas cabeceiras de `sw.js` (PWA, fase 1).
-- [ ] CSP: comprobar en Staging, tras o despregue, que se ven as imaxes e que o panel pode subir unha.
 - [ ] Decidir se o rexistro aberto precisa protección extra (por exemplo, CAPTCHA) antes de lanzar.
 - [ ] Endurecer o DMARC de `kinotest.me` en Cloudflare: pasalo a `p=none; sp=none; adkim=r; aspf=r` cun `rua`
   externo, revisar os informes (comprobando tamén un envío de Mailjet) e subir a `p=quarantine` e despois a
