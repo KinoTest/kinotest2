@@ -68,7 +68,10 @@ web (sección «Merca»). O cifrado xa funciona; o que queda está na súa secci
 O feito está en `docs/decisions.md`; o plan, coas fases que quedan, en `docs/plan-cifrado.md`.
 - [ ] Papeleira (postergada, 30-12-2026): poder recuperar durante 30 días os pacientes e as sesións borrados. Protexe
   dos erros propios e de quen roube unha sesión aberta, que hoxe pode borrar sen ter a chave.
-- [ ] Passkey con PRF (fase 6; avaliación no plan). Antes de Production, decidir o dominio da app. O PIN (fase 7) queda postergado. A lectura sen conexión (fase 8) vai na sección «PWA».
+- [ ] Passkey: probala en dispositivos reais (iPhone, Android, Mac e Windows 11), en Staging: activar, abrir, quitar e abrir
+  noutro dispositivo coa mesma conta de Apple ou Google. Antes de Production, decidir o dominio da app (cambialo obriga
+  a crealas de novo).
+- [ ] O PIN (fase 7) queda postergado. A lectura sen conexión (fase 8) vai na sección «PWA».
 - [ ] Renovar a chave mestra e volver cifrar todo desde a app, ao retirar un dispositivo ou se se sospeita que alguén
   usou o código de recuperación: cambiar o contrasinal ou o código non serve contra quen xa teña a chave. Antes da
   revisión externa.

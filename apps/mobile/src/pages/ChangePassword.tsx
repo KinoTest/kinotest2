@@ -34,6 +34,9 @@ function ChangePasswordContent() {
   const check = async (mode: VaultKeyMode, value: string) => {
     if (await raw.open(mode, value)) setChecked(true)
   }
+  const checkPasskey = async () => {
+    if (await raw.openPasskey()) setChecked(true)
+  }
 
   const save = async (passphrase: string) => {
     const { bytes, generation } = raw.get()
@@ -72,6 +75,7 @@ function ChangePasswordContent() {
               submitLabel="Seguinte"
               hasPassphrase
               onSubmit={check}
+              onPasskey={raw.hasPasskey ? checkPasskey : undefined}
             />
           )}
         </div>

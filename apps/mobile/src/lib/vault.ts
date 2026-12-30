@@ -1,5 +1,5 @@
 import { masterKeyProof, type Bytes } from '@kinotest/crypto'
-import { VAULT_PROOF_HEADER, type KeyWrapInput, type VaultSetupInput, type VaultState } from '@kinotest/shared'
+import { VAULT_PROOF_HEADER, type KeyWrapInput, type KeyWrapKind, type VaultSetupInput, type VaultState } from '@kinotest/shared'
 import { API_URL } from './api.ts'
 import { apiJson } from './http.ts'
 import { ApiError } from './session.ts'
@@ -12,6 +12,10 @@ export const getVaultState = (): Promise<VaultState> => apiJson<VaultState>('/ap
 /** Adds or replaces one wrapped copy of the key of `vault` (e.g. a new passphrase). `raw`: that key, just opened. */
 export const putWrap = async (vault: { generation: string }, raw: Bytes, wrap: KeyWrapInput): Promise<void> =>
   vaultJson<void>(vault, '/wraps', { method: 'PUT', body: wrap, headers: { [VAULT_PROOF_HEADER]: await masterKeyProof(raw) } })
+
+/** Removes one wrapped copy: that password, passkey… no longer opens the data. */
+export const deleteWrap = async (vault: { generation: string }, raw: Bytes, kind: KeyWrapKind, ref: string): Promise<void> =>
+  vaultJson<void>(vault, `/wraps/${kind}/${ref}`, { method: 'DELETE', headers: { [VAULT_PROOF_HEADER]: await masterKeyProof(raw) } })
 
 /** For a vault set up before the proof of the master key existed. */
 export const registerProof = (vault: { generation: string }, proof: string): Promise<void> =>

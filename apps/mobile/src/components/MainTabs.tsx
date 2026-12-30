@@ -10,6 +10,7 @@ import SessionView from '../pages/SessionView.tsx'
 import Therapy from '../pages/Therapy.tsx'
 import ChangePassword from '../pages/ChangePassword.tsx'
 import NewRecoveryKey from '../pages/NewRecoveryKey.tsx'
+import Passkeys from '../pages/Passkeys.tsx'
 import Transfer from '../pages/Transfer.tsx'
 
 /**
@@ -26,6 +27,7 @@ export default function MainTabs() {
         <Route path="/patients" element={<Patients />} />
         <Route path="/patients/password" element={<ChangePassword />} />
         <Route path="/patients/recovery-code" element={<NewRecoveryKey />} />
+        <Route path="/patients/passkeys" element={<Passkeys />} />
         <Route path="/patients/transfer" element={<Transfer />} />
         <Route path="/patients/:id" element={<Patient />} />
         <Route path="/patients/:patientId/sessions/new" element={<SessionEditor />} />
