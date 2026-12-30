@@ -13,7 +13,8 @@ type Props = {
   separate?: boolean
 }
 
-/** Choose a password («contrasinal»), typed twice. Used at the first setup and after using the recovery key. */
+/** Choose a password («contrasinal»), typed twice. Used at the first setup, to change it, after using the
+ * recovery key and for export files. */
 export default function NewPassphraseForm({ title, children, submitLabel, onSubmit, error, separate = false }: Props) {
   const [pass, setPass] = useState('')
   const [pass2, setPass2] = useState('')

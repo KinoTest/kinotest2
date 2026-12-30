@@ -1,7 +1,7 @@
 import { CryptoError, decryptRecord, encryptRecord, type Argon2Params } from '@kinotest/crypto'
 import type { VaultState } from '@kinotest/shared'
 import { describe, expect, it } from 'vitest'
-import { importMasterKey, openWithRecoveryKey, passphraseWrap, prepareSetup, unlockWithPassphrase } from './vaultCrypto.ts'
+import { importMasterKey, openWithPassphrase, openWithRecoveryKey, passphraseWrap, prepareSetup, unlockWithPassphrase } from './vaultCrypto.ts'
 import { isIdle } from './vaultKey.ts'
 
 const FAST: Argon2Params = { memoryKiB: 64, iterations: 1, parallelism: 1 }
@@ -58,6 +58,23 @@ describe('vault setup and unlock', () => {
     const next = { ...state, wraps: state.wraps.map((w) => (w.kind === 'passphrase' ? { ...w, ...wrap, salt: wrap.salt!, params: wrap.params! } : w)) }
     expect(await decryptRecord(await unlockWithPassphrase(next, 'outra frase longa nova'), 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
     await expect(unlockWithPassphrase(next, 'unha frase longa de proba')).rejects.toMatchObject({ code: 'decrypt' })
+  })
+})
+
+describe('changing the passphrase', () => {
+  it('needs the current one; the data and the recovery key stay the same', async () => {
+    const { state, key, recoveryText } = await setupState()
+    const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
+    await expect(openWithPassphrase(state, 'outra frase longa')).rejects.toMatchObject({ code: 'decrypt' })
+    const wrap = await passphraseWrap(await openWithPassphrase(state, 'unha frase longa de proba'), 'a miña frase nova', FAST)
+    const next = {
+      ...state,
+      wraps: state.wraps.map((w) => (w.kind === 'passphrase' ? { ...w, ...wrap, salt: wrap.salt!, params: wrap.params! } : w)),
+    }
+    expect(await decryptRecord(await unlockWithPassphrase(next, 'a miña frase nova'), 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    await expect(unlockWithPassphrase(next, 'unha frase longa de proba')).rejects.toMatchObject({ code: 'decrypt' })
+    const byRecovery = await importMasterKey(await openWithRecoveryKey(next, recoveryText))
+    expect(await decryptRecord(byRecovery, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
   })
 })
 

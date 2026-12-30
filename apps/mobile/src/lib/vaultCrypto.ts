@@ -67,26 +67,27 @@ export async function prepareSetup(
   }
 }
 
-async function open(wrapped: string, kek: CryptoKey, kind: 'passphrase' | 'recovery'): Promise<MasterKey> {
-  const raw = await unwrapMasterKey(wrapped, kek, kind)
-  try {
-    return await importMasterKey(raw)
-  } finally {
-    wipe(raw)
-  }
-}
-
 const wrapOf = (state: SetupState, kind: 'passphrase' | 'recovery') => {
   const w = state.wraps.find((x) => x.kind === kind)
   if (!w) throw new Error(`Sen copia «${kind}»`)
   return w
 }
 
-/** Throws CryptoError `decrypt` if the passphrase is wrong. */
-export async function unlockWithPassphrase(state: SetupState, passphrase: string): Promise<MasterKey> {
+/** The raw master key, to wrap it again with a new passphrase. The caller wipes it. Throws CryptoError `decrypt` if wrong. */
+export async function openWithPassphrase(state: SetupState, passphrase: string): Promise<Bytes> {
   const w = wrapOf(state, 'passphrase')
   const kek = await kekFromPassphrase(passphrase, fromBase64url(w.salt ?? ''), w.params as Argon2Params)
-  return open(w.wrapped, kek, 'passphrase')
+  return unwrapMasterKey(w.wrapped, kek, 'passphrase')
+}
+
+/** Throws CryptoError `decrypt` if the passphrase is wrong. */
+export async function unlockWithPassphrase(state: SetupState, passphrase: string): Promise<MasterKey> {
+  const raw = await openWithPassphrase(state, passphrase)
+  try {
+    return await importMasterKey(raw)
+  } finally {
+    wipe(raw)
+  }
 }
 
 /**
