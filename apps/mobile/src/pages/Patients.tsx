@@ -14,11 +14,12 @@ import {
   IonSearchbar,
   IonSpinner,
   IonToolbar,
+  useIonActionSheet,
   useIonAlert,
   useIonRouter,
   useIonToast,
 } from '@ionic/react'
-import { add, lockClosedOutline, swapVerticalOutline } from 'ionicons/icons'
+import { add, ellipsisVertical, lockClosedOutline } from 'ionicons/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import PageTitle from '../components/PageTitle.tsx'
 import VaultPage from '../components/VaultPage.tsx'
@@ -42,6 +43,7 @@ function PatientsContent() {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [query, setQuery] = useState('')
   const [presentAlert] = useIonAlert()
+  const [presentActions] = useIonActionSheet()
   const [presentToast] = useIonToast()
   const router = useIonRouter()
 
@@ -69,6 +71,15 @@ function PatientsContent() {
       void presentToast({ message: 'Non se puido crear o paciente.', duration: 3000, color: 'danger' })
     }
   }
+
+  const showOptions = () =>
+    void presentActions({
+      buttons: [
+        { text: 'Exportar e importar', handler: () => router.push('/patients/transfer') },
+        { text: 'Cambiar o contrasinal', handler: () => router.push('/patients/password') },
+        { text: 'Cancelar', role: 'cancel' },
+      ],
+    })
 
   const askName = () =>
     void presentAlert({
@@ -102,11 +113,11 @@ function PatientsContent() {
         <IonToolbar>
           <PageTitle kind="patient">Os meus pacientes</PageTitle>
           <IonButtons slot="end">
-            <IonButton aria-label="Exportar e importar" routerLink="/patients/transfer">
-              <IonIcon slot="icon-only" icon={swapVerticalOutline} />
-            </IonButton>
             <IonButton aria-label="Bloquear os datos" onClick={lockVault}>
               <IonIcon slot="icon-only" icon={lockClosedOutline} />
+            </IonButton>
+            <IonButton aria-label="Máis opcións" onClick={showOptions}>
+              <IonIcon slot="icon-only" icon={ellipsisVertical} />
             </IonButton>
           </IonButtons>
         </IonToolbar>
