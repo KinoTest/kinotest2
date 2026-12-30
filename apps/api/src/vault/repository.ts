@@ -1,5 +1,6 @@
 import type { ExportRecordInput, KeyWrapKind } from '@kinotest/shared'
 import { Prisma } from '../../generated/prisma/client'
+import { hashToken } from '../auth/tokens.ts'
 import { prisma } from '../db.ts'
 import type { CopyDates } from './reminders.ts'
 
@@ -50,17 +51,28 @@ export const vaultRepository = {
     prisma.vault.findUnique({ where: { userId }, include: { wraps: { select: wrapSelect, orderBy: { createdAt: 'asc' } } } }),
 
   /** Throws a conflict (isConflict) if the vault already exists. */
-  createVault: (userId: string, quizVersion: number, wraps: WrapData[]) => {
+  createVault: (userId: string, quizVersion: number, proof: string, wraps: WrapData[]) => {
     const now = new Date()
     return prisma.vault.create({
       data: {
         userId,
+        proofHash: hashToken(proof),
         quizVersion,
         quizAnsweredAt: now,
         recoveryCheckedAt: now,
         wraps: { create: wraps.map((w) => ({ ...wrapRow(userId, w), userId: undefined })) },
       },
     })
+  },
+
+  /** Is it the proof of the master key? A vault set up before proofs existed takes the first one it is given. */
+  async checkProof(userId: string, generation: string, proof: string): Promise<boolean> {
+    const proofHash = hashToken(proof)
+    const { count } = await prisma.vault.updateMany({
+      where: { userId, generation, OR: [{ proofHash: null }, { proofHash }] },
+      data: { proofHash },
+    })
+    return count > 0
   },
 
   isCurrent: async (userId: string, generation: string) =>

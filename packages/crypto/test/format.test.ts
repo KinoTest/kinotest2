@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decryptRecord, importMasterKey, kekFromPassphrase, unwrapMasterKey } from '../src/index.ts'
+import { decryptRecord, importMasterKey, kekFromPassphrase, masterKeyProof, unwrapMasterKey } from '../src/index.ts'
 import { FAST } from './helpers.ts'
 
 // Written once with this version of the package. If these fail, the stored format changed: data saved on servers
@@ -12,6 +12,10 @@ const WRAPPED = 'w1.s7mtpomnvhs5mIWP.n292-CldL-ch8qSz0lqpqpfzSNIP7bhrPalVQHg50n-
 describe('stored formats stay readable', () => {
   it('record r1', async () => {
     expect(await decryptRecord(await importMasterKey(RAW), 'patient', 'golden', RECORD)).toEqual({ name: 'Ana' })
+  })
+
+  it('proof of the master key (the API keeps its hash)', async () => {
+    expect(await masterKeyProof(RAW)).toBe('ng4sYuGq1gYb0PO6lqz85pvHWWTH-9njp3APyCWim3k')
   })
 
   it('wrapped master key w1 (passphrase, Argon2id + HKDF)', async () => {

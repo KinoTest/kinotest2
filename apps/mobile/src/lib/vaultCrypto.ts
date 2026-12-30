@@ -7,6 +7,7 @@ import {
   importMasterKey,
   kekFromPassphrase,
   kekFromRecoveryKey,
+  masterKeyProof,
   parseRecoveryKey,
   randomBytes,
   SALT_BYTES,
@@ -65,7 +66,7 @@ export async function newRecoveryKey(raw: Bytes): Promise<{ text: string; wrap: 
 export async function prepareSetup(
   passphrase: string,
   params: Argon2Params = ARGON2_UNLOCK,
-): Promise<{ recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }> {
+): Promise<{ recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey; proof: string }> {
   const raw = generateMasterKeyBytes()
   try {
     const recovery = await newRecoveryKey(raw)
@@ -73,7 +74,7 @@ export async function prepareSetup(
       await passphraseWrap(raw, passphrase, params),
       recovery.wrap,
     ]
-    return { recoveryText: recovery.text, wraps, key: await importMasterKey(raw) }
+    return { recoveryText: recovery.text, wraps, key: await importMasterKey(raw), proof: await masterKeyProof(raw) }
   } finally {
     wipe(raw)
   }
@@ -92,11 +93,17 @@ export async function openWithPassphrase(state: WithWraps, passphrase: string): 
   return unwrapMasterKey(w.wrapped, kek, 'passphrase')
 }
 
-/** Throws CryptoError `decrypt` if the passphrase is wrong. */
-export async function unlockWithPassphrase(state: SetupState, passphrase: string): Promise<OpenVault> {
+/** The key, and the proof of having opened it (see registerProof). Throws CryptoError `decrypt` if the passphrase is wrong. */
+export async function unlockWithPassphrase(
+  state: SetupState,
+  passphrase: string,
+): Promise<{ vault: OpenVault; proof: string }> {
   const raw = await openWithPassphrase(state, passphrase)
   try {
-    return { ...(await importMasterKey(raw)), generation: state.generation }
+    return {
+      vault: { ...(await importMasterKey(raw)), generation: state.generation },
+      proof: await masterKeyProof(raw),
+    }
   } finally {
     wipe(raw)
   }

@@ -12,6 +12,7 @@ async function setupState() {
   const state: Extract<VaultState, { setup: true }> = {
     setup: true,
     generation: 'g1',
+    hasProof: true,
     archives: [],
     quizVersion: 1,
     recoveryCheckedAt: new Date().toISOString(),
@@ -51,10 +52,11 @@ describe('vault setup and unlock', () => {
   })
 
   it('the passphrase and the recovery key open the same master key', async () => {
-    const { state, key, recoveryText } = await setupState()
+    const { state, key, recoveryText, proof: setupProof } = await setupState()
     const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
-    const byPass = await unlockWithPassphrase(state, 'unha frase longa de proba')
+    const { vault: byPass, proof } = await unlockWithPassphrase(state, 'unha frase longa de proba')
     const byRecovery = await importMasterKey(await openWithRecoveryKey(state, recoveryText.toLowerCase().replace(/-/g, ' ')))
+    expect(proof).toBe(setupProof)
     expect(await decryptRecord(byPass, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
     expect(await decryptRecord(byRecovery, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
   })
@@ -73,7 +75,7 @@ describe('vault setup and unlock', () => {
     const raw = await openWithRecoveryKey(state, recoveryText)
     const wrap = await passphraseWrap(raw, 'outra frase longa nova', FAST)
     const next = { ...state, wraps: state.wraps.map((w) => (w.kind === 'passphrase' ? { ...w, ...wrap, salt: wrap.salt!, params: wrap.params! } : w)) }
-    expect(await decryptRecord(await unlockWithPassphrase(next, 'outra frase longa nova'), 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    expect(await decryptRecord((await unlockWithPassphrase(next, 'outra frase longa nova')).vault, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
     await expect(unlockWithPassphrase(next, 'unha frase longa de proba')).rejects.toMatchObject({ code: 'decrypt' })
   })
 })
@@ -88,7 +90,7 @@ describe('changing the passphrase', () => {
       ...state,
       wraps: state.wraps.map((w) => (w.kind === 'passphrase' ? { ...w, ...wrap, salt: wrap.salt!, params: wrap.params! } : w)),
     }
-    expect(await decryptRecord(await unlockWithPassphrase(next, 'a miña frase nova'), 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    expect(await decryptRecord((await unlockWithPassphrase(next, 'a miña frase nova')).vault, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
     await expect(unlockWithPassphrase(next, 'unha frase longa de proba')).rejects.toMatchObject({ code: 'decrypt' })
     const byRecovery = await importMasterKey(await openWithRecoveryKey(next, recoveryText))
     expect(await decryptRecord(byRecovery, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })

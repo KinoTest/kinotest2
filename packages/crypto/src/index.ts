@@ -15,7 +15,7 @@ export {
   SALT_BYTES,
   type Argon2Params,
 } from './kdf.ts'
-export { generateMasterKeyBytes, importMasterKey, MASTER_KEY_BYTES, type MasterKey } from './keys.ts'
+export { generateMasterKeyBytes, importMasterKey, MASTER_KEY_BYTES, masterKeyProof, type MasterKey } from './keys.ts'
 export { decryptRecord, encryptRecord, type RecordType } from './records.ts'
 export { generateRecoveryKey, parseRecoveryKey, RECOVERY_KEY_BYTES } from './recovery.ts'
 export { unwrapMasterKey, wrapMasterKey, type WrapKind } from './wrap.ts'

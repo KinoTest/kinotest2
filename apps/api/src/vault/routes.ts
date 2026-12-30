@@ -6,8 +6,10 @@ import {
   keyWrapKinds,
   keyWrapSchema,
   VAULT_GENERATION_HEADER,
+  VAULT_PROOF_HEADER,
   updateEncryptedPatientSchema,
   updateEncryptedSessionSchema,
+  vaultProofSchema,
   vaultSetupSchema,
   type ExportRecordInput,
   type KeyWrapKind,
@@ -49,8 +51,20 @@ async function requireGeneration(req: Request, res: Response, next: NextFunction
   if (!(await repo.isCurrent(getAuth(res).userId, generationOf(req)))) return void staleVault(res)
   next()
 }
+/**
+ * To change the wrapped copies a session is not enough: whoever stole one could lock the therapist out. The app has to
+ * show that it has just opened the master key, with the password or the recovery key.
+ */
+async function requireProof(req: Request, res: Response, next: NextFunction) {
+  const proof = vaultProofSchema.safeParse(req.get(VAULT_PROOF_HEADER))
+  if (!proof.success || !(await repo.checkProof(getAuth(res).userId, generationOf(req), proof.data)))
+    return void res.status(403).json({ error: 'Falta a proba de que se abriron os datos' })
+  next()
+}
+
 // Everything that uses the key the app holds. The paths left out: the state, the setup, starting over and archives.
-vaultRouter.use(['/wraps', '/recovery-check', '/copy-reminder', '/exports', '/patients'], requireGeneration)
+vaultRouter.use(['/wraps', '/proof', '/recovery-check', '/copy-reminder', '/exports', '/patients'], requireGeneration)
+vaultRouter.use(['/wraps', '/proof'], requireProof)
 
 // --- Keys ---
 
@@ -65,6 +79,7 @@ vaultRouter.get('/', async (_req, res) => {
     ? {
         setup: true,
         generation: vault.generation,
+        hasProof: vault.proofHash !== null,
         quizVersion: vault.quizVersion,
         recoveryCheckedAt: vault.recoveryCheckedAt.toISOString(),
         recoveryDue: isRecoveryDue(vault, now),
@@ -86,11 +101,11 @@ vaultRouter.get('/', async (_req, res) => {
 
 // Once per therapist: a recovery key and a passphrase or passkey are required (see vaultSetupSchema).
 vaultRouter.post('/setup', validate(vaultSetupSchema), async (req, res) => {
-  const { wraps, quizVersion } = req.body
+  const { wraps, quizVersion, proof } = req.body
   const keys = wraps.map((w: { kind: string; ref: string }) => `${w.kind}/${w.ref}`)
   if (new Set(keys).size !== keys.length) return void res.status(400).json({ error: 'Copias repetidas' })
   try {
-    const { generation } = await repo.createVault(getAuth(res).userId, quizVersion, wraps)
+    const { generation } = await repo.createVault(getAuth(res).userId, quizVersion, proof, wraps)
     res.status(201).json({ generation })
   } catch (err) {
     if (isConflict(err)) return void conflict(res, 'O cifrado xa está configurado')
@@ -121,12 +136,14 @@ vaultRouter.get(
 )
 
 // Adds or replaces one wrapped copy (same kind and ref). A new recovery key replaces the old one.
-// TODO(plan-cifrado): require a proof of holding the master key, so a stolen access token cannot change the copies.
 vaultRouter.put('/wraps', validate(keyWrapSchema), async (req, res) => {
   if (!(await repo.putWrap(getAuth(res).userId, generationOf(req), req.body))) return void staleVault(res)
   if (req.body.kind === 'recovery') await notifyNewRecoveryKey(getAuth(res).userId)
   res.status(204).end()
 })
+
+// Registers the proof of a vault set up before proofs existed (checkProof does it).
+vaultRouter.post('/proof', (_req, res) => void res.status(204).end())
 
 // Removing a copy must leave a recovery key and a passphrase or passkey.
 vaultRouter.delete('/wraps/:kind{/:ref}', async (req: Request<{ kind: string; ref?: string }>, res) => {

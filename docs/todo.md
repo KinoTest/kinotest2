@@ -3,8 +3,8 @@
 Só tarefas pendentes. Ao rematar unha, bórrase de aquí e, se deixa unha decisión relevante, anótase en
 `docs/decisions.md`.
 
-**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é esixir unha proba de que se
-ten a chave mestra para cambiar as copias envoltas.
+**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); quedan as decisións abertas do plan, as
+condicións de uso e os *Watch Paths* de Railway.
 
 **Despois:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
 Primeiro a PWA, fase 1, e o login nunha PWA instalada (sección «PWA»); en paralelo, refacer o plan de merca para a
@@ -71,8 +71,8 @@ Plan en `docs/plan-cifrado.md` (borrador). Cando se acepte, as decisións pasan 
 esta sección.
 - [ ] Pechar as decisións abertas do plan (tempos de bloqueo, «lembrar neste dispositivo», varios identificadores e
   palabra de confirmación).
-- [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
-  a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
+- [ ] Papeleira (postergada, 30-12-2026): poder recuperar durante 30 días os pacientes e as sesións borrados. Protexe
+  dos erros propios e de quen roube unha sesión aberta, que hoxe pode borrar sen ter a chave.
 - [ ] Railway: engadir `/packages/crypto/**` e `/packages/ui/**` aos *Watch Paths* da app, e `/packages/ui/**` aos do
   panel (comprobar no panel de Railway): se non, un cambio só neses paquetes non os desprega.
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves só se recuperan se gardou unha copia;

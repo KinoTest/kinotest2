@@ -8,6 +8,7 @@ import {
   openWithRecoveryKey,
   passphraseWrap,
   putWrap,
+  registerProof,
   unlockWithPassphrase,
   wipe,
 } from '../lib/vault.ts'
@@ -39,7 +40,12 @@ export default function VaultUnlock({ state, onReset }: Props) {
   )
 
   const submit = async (mode: VaultKeyMode, value: string) => {
-    if (mode === 'passphrase') return unlockVault(await unlockWithPassphrase(state, value))
+    if (mode === 'passphrase') {
+      const { vault, proof } = await unlockWithPassphrase(state, value)
+      // Set up before the proof existed. Not waited for: if it fails, another time.
+      if (!state.hasProof) void registerProof(state, proof).catch(() => {})
+      return unlockVault(vault)
+    }
     raw.current = await openWithRecoveryKey(state, value)
     setRecovered(true)
   }
@@ -47,7 +53,7 @@ export default function VaultUnlock({ state, onReset }: Props) {
   const saveNewPassphrase = async (passphrase: string) => {
     const bytes = raw.current
     if (!bytes) throw new Error('Sen chave')
-    await putWrap(state, await passphraseWrap(bytes, passphrase))
+    await putWrap(state, bytes, await passphraseWrap(bytes, passphrase))
     const key = await importMasterKey(bytes)
     wipe(bytes)
     raw.current = null

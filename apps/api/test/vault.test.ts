@@ -17,12 +17,14 @@ const passphrase = { kind: 'passphrase', wrapped: wrapped('p'), salt: b64(22), p
 const recovery = { kind: 'recovery', wrapped: wrapped('r') }
 const prf = (ref: string) => ({ kind: 'prf', ref, wrapped: wrapped(ref) })
 
+const proof = b64(43)
 const setup = (auth: Record<string, string>, wraps: object[] = [passphrase, recovery]) =>
-  api().post('/api/me/vault/setup').set(auth).send({ wraps, quizVersion: 1 })
+  api().post('/api/me/vault/setup').set(auth).send({ wraps, quizVersion: 1, proof })
 
-/** The same headers plus the generation of the current vault, as the app sends them. */
+/** The same headers plus the generation of the current vault and the proof, as the app sends them. */
 const opened = async (auth: Record<string, string>) => ({
   ...auth,
+  'X-Vault-Proof': proof,
   'X-Vault-Generation': (await api().get('/api/me/vault').set(auth).expect(200)).body.generation as string,
 })
 /** A therapist with the encryption already set up. */
@@ -76,6 +78,32 @@ describe('vault: keys', () => {
     expect(body.recoveryDue).toBe(false)
     expect(outbox.filter((m) => m.subject.includes('código de recuperación novo'))).toHaveLength(1) // not for the passkey
     expect(new Date(body.recoveryCheckedAt).getFullYear()).toBeGreaterThan(2020)
+  })
+
+  it('changing the copies needs the proof of the master key, not only a session', async () => {
+    const auth = await withVault()
+    const wrong = { ...auth, 'X-Vault-Proof': 'B'.repeat(43) }
+    const { 'X-Vault-Proof': _, ...none } = auth
+    for (const headers of [wrong, none, { ...auth, 'X-Vault-Proof': 'short' }]) {
+      await api().put('/api/me/vault/wraps').set(headers).send({ ...passphrase, wrapped: wrapped('z') }).expect(403)
+      await api().delete('/api/me/vault/wraps/passphrase').set(headers).expect(403)
+      await api().post('/api/me/vault/proof').set(headers).expect(403)
+    }
+    const { body } = await api().get('/api/me/vault').set(auth).expect(200)
+    expect(body.hasProof).toBe(true)
+    expect(body.wraps[0].wrapped).toBe(wrapped('p'))
+    expect(JSON.stringify(body)).not.toContain((await prisma.vault.findFirstOrThrow()).proofHash)
+    await api().get('/api/me/vault/patients').set(none).expect(200) // the rest does not need it
+  })
+
+  it('a vault from before the proof takes the first one, and only that one', async () => {
+    const auth = await withVault()
+    await prisma.vault.updateMany({ data: { proofHash: null } })
+    expect((await api().get('/api/me/vault').set(auth)).body.hasProof).toBe(false)
+    await api().post('/api/me/vault/proof').set(auth).expect(204)
+    expect((await api().get('/api/me/vault').set(auth)).body.hasProof).toBe(true)
+    await api().post('/api/me/vault/proof').set({ ...auth, 'X-Vault-Proof': 'B'.repeat(43) }).expect(403)
+    await api().put('/api/me/vault/wraps').set(auth).send(prf('c1')).expect(204)
   })
 
   it('a copy can be removed only if a recovery key and a passphrase or passkey remain', async () => {
