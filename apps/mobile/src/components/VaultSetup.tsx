@@ -212,8 +212,8 @@ export default function VaultSetup({ onDone }: Props) {
       return
     }
     try {
-      await saveSetup(step.wraps, QUIZ_VERSION)
-      unlockVault(step.key)
+      const { generation } = await saveSetup(step.wraps, QUIZ_VERSION)
+      unlockVault({ ...step.key, generation })
       onDone()
     } catch (err) {
       // 409: another device finished the setup first; its keys are the ones that count.

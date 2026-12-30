@@ -12,15 +12,21 @@ import {
 } from '../lib/vault.ts'
 import { unlockVault } from '../lib/vaultKey.ts'
 import NewPassphraseForm, { passphraseHint } from './NewPassphraseForm.tsx'
+import VaultReset from './VaultReset.tsx'
 import VaultKeyForm, { type VaultKeyMode } from './VaultKeyForm.tsx'
 
-type Props = { state: Extract<VaultState, { setup: true }> }
+type Props = {
+  state: Extract<VaultState, { setup: true }>
+  /** The therapist started over: ask the API again what to show. */
+  onReset: () => void
+}
 
 /**
  * Opens the patients' data with the password or, if forgotten, with the recovery key. After the recovery key the
  * therapist has to choose a new password before going on (the old one stops working).
  */
-export default function VaultUnlock({ state }: Props) {
+export default function VaultUnlock({ state, onReset }: Props) {
+  const [startingOver, setStartingOver] = useState(false)
   const [recovered, setRecovered] = useState(false)
   // The raw master key between the recovery key and the new password: only in memory, wiped as soon as possible.
   const raw = useRef<Bytes | null>(null)
@@ -40,11 +46,11 @@ export default function VaultUnlock({ state }: Props) {
   const saveNewPassphrase = async (passphrase: string) => {
     const bytes = raw.current
     if (!bytes) throw new Error('Sen chave')
-    await putWrap(await passphraseWrap(bytes, passphrase))
+    await putWrap(state, await passphraseWrap(bytes, passphrase))
     const key = await importMasterKey(bytes)
     wipe(bytes)
     raw.current = null
-    unlockVault(key)
+    unlockVault({ ...key, generation: state.generation })
   }
 
   if (recovered)
@@ -60,6 +66,9 @@ export default function VaultUnlock({ state }: Props) {
       </NewPassphraseForm>
     )
 
+  if (startingOver)
+    return <VaultReset generation={state.generation} onBack={() => setStartingOver(false)} onReset={onReset} />
+
   return (
     <VaultKeyForm
       title="Datos protexidos"
@@ -68,6 +77,7 @@ export default function VaultUnlock({ state }: Props) {
       submitLabel="Abrir"
       hasPassphrase={hasPassphrase(state)}
       onSubmit={submit}
+      onNoCode={() => setStartingOver(true)}
     />
   )
 }

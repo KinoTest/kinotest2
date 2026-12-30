@@ -83,14 +83,34 @@ export const updateEncryptedSessionSchema = z.object({
 export const plainExportSchema = z.object({ textVersion: z.int().min(1), patientId: vaultIdSchema.optional() })
 export type PlainExportInput = z.input<typeof plainExportSchema>
 
+/** Header with the `generation` of the key the app holds: without it, or with an old one, the API answers 412. */
+export const VAULT_GENERATION_HEADER = 'X-Vault-Generation'
+
+/** The link in the email that confirms starting over. */
+export const vaultResetConfirmSchema = z.object({ token: z.string().min(20).max(200) })
+
+export type StoredWrap = {
+  kind: KeyWrapKind
+  ref: string
+  wrapped: string
+  salt: string | null
+  params: unknown
+  createdAt: string
+}
+
+/** What there was before starting over, until `expiresAt`. It opens with its own (old) wrapped copies. */
+export type VaultArchiveInfo = { id: string; archivedAt: string; expiresAt: string; wraps: StoredWrap[] }
+
 /** GET /api/me/vault */
 export type VaultState =
   | { setup: false }
   | {
       setup: true
+      generation: string
       quizVersion: number
       recoveryCheckedAt: string
-      wraps: { kind: KeyWrapKind; ref: string; wrapped: string; salt: string | null; params: unknown; createdAt: string }[]
+      wraps: StoredWrap[]
+      archives: VaultArchiveInfo[]
     }
 
 /** One encrypted patient as the API returns it. */

@@ -164,6 +164,9 @@ function PatientsContent() {
           <div className="state">
             <p>Aínda non tes pacientes.</p>
             <IonButton onClick={askName}>Engadir paciente</IonButton>
+            <IonButton fill="clear" routerLink="/patients/transfer">
+              Importar un ficheiro
+            </IonButton>
           </div>
         )}
         {state.status === 'ready' && state.items.length > 0 && shown.length === 0 && (

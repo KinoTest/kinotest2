@@ -1,4 +1,5 @@
-import { CryptoError, decryptExport, isEncryptedExport } from '@kinotest/crypto'
+import { isEncryptedExport } from '@kinotest/crypto'
+import type { VaultArchiveInfo } from '@kinotest/shared'
 import {
   IonButton,
   IonButtons,
@@ -13,20 +14,22 @@ import {
   IonList,
   IonProgressBar,
   IonSpinner,
-  IonText,
   IonToolbar,
 } from '@ionic/react'
 import { arrowBack } from 'ionicons/icons'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Failure, FileButton, FilePassword } from '../components/ExportFile.tsx'
 import NewPassphraseForm, { passphraseHint } from '../components/NewPassphraseForm.tsx'
 import PageTitle from '../components/PageTitle.tsx'
+import VaultKeyForm, { type VaultKeyMode } from '../components/VaultKeyForm.tsx'
 import VaultPage from '../components/VaultPage.tsx'
 import { listPatients } from '../lib/patients.ts'
-import { useSession } from '../lib/session.ts'
-import { confirmWord, exportPlain, exportProtected, hasPatients, importIntoAccount } from '../lib/transfer.ts'
-import { ExportFileError, parseExportText, type ImportResult, type TransferPatient } from '../lib/transferFile.ts'
+import { confirmWord, exportPlain, exportProtected, hasPatients, importIntoAccount, readArchive } from '../lib/transfer.ts'
+import { parseExportText, type ImportResult, type TransferPatient } from '../lib/transferFile.ts'
+import { count, fileError, patientsText, sessionsText } from '../lib/transferText.ts'
 import { useLeaveGuard } from '../lib/useLeaveGuard.ts'
 import { useLoad } from '../lib/useLoad.ts'
+import { getVaultState, hasPassphrase, importMasterKey, openWithPassphrase, openWithRecoveryKey, wipe } from '../lib/vault.ts'
 
 type Step =
   | { name: 'menu' }
@@ -36,7 +39,8 @@ type Step =
   | { name: 'password'; text: string }
   | { name: 'backup'; patients: TransferPatient[] }
   | { name: 'backedUp'; patients: TransferPatient[]; unreadable: number }
-  | { name: 'confirm'; patients: TransferPatient[] }
+  | { name: 'archive'; archive: VaultArchiveInfo }
+  | { name: 'confirm'; patients: TransferPatient[]; unreadable?: number }
   | { name: 'importing'; patients: TransferPatient[]; done: number }
   | { name: 'imported'; result: ImportResult }
 
@@ -44,6 +48,7 @@ const TITLES: Partial<Record<Step['name'], string>> = {
   protected: 'Exportar',
   plain: 'Exportar sen cifrar',
   exported: 'Exportar',
+  archive: 'Datos anteriores',
 }
 
 /** /patients/transfer: exporting the account to a file and importing one (docs/plan-cifrado.md). */
@@ -55,16 +60,6 @@ export default function Transfer() {
   )
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-const patientsText = (n: number) => count(n, 'paciente', 'pacientes')
-const sessionsText = (n: number) => count(n, 'sesión', 'sesións')
-
-const Failure = ({ children }: { children: ReactNode }) => (
-  <IonText color="danger">
-    <p role="alert">{children}</p>
-  </IonText>
-)
-
 const Unreadable = ({ n }: { n: number }) =>
   n > 0 && (
     <Failure>
@@ -73,13 +68,7 @@ const Unreadable = ({ n }: { n: number }) =>
     </Failure>
   )
 
-const fileError = (err: unknown) =>
-  err instanceof ExportFileError && err.code === 'newer'
-    ? 'O ficheiro é dunha versión máis nova de Kinotest. Recarga a aplicación e téntao de novo.'
-    : 'Ese ficheiro non é unha exportación de Kinotest ou está danado.'
-
 function TransferContent() {
-  const userId = useSession()?.user.id
   const [step, setStep] = useState<Step>({ name: 'menu' })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -121,10 +110,9 @@ function TransferContent() {
   }
 
   const runImport = async (patients: TransferPatient[]) => {
-    if (!userId) return
     go({ name: 'importing', patients, done: 0 })
     try {
-      const result = await importIntoAccount(patients, userId, (done) => setStep({ name: 'importing', patients, done }))
+      const result = await importIntoAccount(patients, (done) => setStep({ name: 'importing', patients, done }))
       go({ name: 'imported', result })
     } catch {
       setStep({ name: 'confirm', patients })
@@ -132,9 +120,35 @@ function TransferContent() {
     }
   }
 
+  /** The data from before starting over, opened with the old password or recovery key. */
+  const openArchive = async (archive: VaultArchiveInfo, mode: VaultKeyMode, value: string) => {
+    const raw = await (mode === 'passphrase' ? openWithPassphrase(archive, value) : openWithRecoveryKey(archive, value))
+    const oldKey = await importMasterKey(raw).finally(() => wipe(raw))
+    go({ name: 'confirm', ...(await readArchive(archive.id, oldKey)) })
+  }
+
   let body: ReactNode
   if (step.name === 'menu')
-    body = <Menu busy={busy} onProtected={() => go({ name: 'protected' })} onPlain={() => go({ name: 'plain' })} onFile={(f) => void chooseFile(f)} />
+    body = (
+      <Menu
+        busy={busy}
+        onProtected={() => go({ name: 'protected' })}
+        onPlain={() => go({ name: 'plain' })}
+        onFile={(f) => void chooseFile(f)}
+        onArchive={(archive) => go({ name: 'archive', archive })}
+      />
+    )
+  else if (step.name === 'archive')
+    body = (
+      <VaultKeyForm
+        title="Escribe o contrasinal anterior"
+        text="É o que usabas para ver os datos dos teus pacientes antes de empezar desde cero."
+        label="Contrasinal anterior"
+        submitLabel="Abrir"
+        hasPassphrase={hasPassphrase(step.archive)}
+        onSubmit={(mode, value) => openArchive(step.archive, mode, value)}
+      />
+    )
   else if (step.name === 'protected')
     body = (
       <NewPassphraseForm
@@ -203,9 +217,14 @@ function TransferContent() {
       <>
         <h2>Importar</h2>
         <p>
-          O ficheiro ten {patientsText(patients.length)} e {sessionsText(sessions)}.
+          Hai {patientsText(patients.length)} e {sessionsText(sessions)} para importar.
         </p>
         <p>Engadiranse aos que xa tes. O que xa está na túa conta non cambia nin se repite.</p>
+        {(step.unreadable ?? 0) > 0 && (
+          <Failure>
+            {count(step.unreadable ?? 0, 'ficha ou sesión non se puido abrir', 'fichas ou sesións non se puideron abrir')}.
+          </Failure>
+        )}
         {error && <Failure>{error}</Failure>}
         <IonButton expand="block" disabled={patients.length === 0} onClick={() => void runImport(patients)}>
           Importar
@@ -269,10 +288,17 @@ function TransferContent() {
   )
 }
 
-type MenuProps = { busy: boolean; onProtected: () => void; onPlain: () => void; onFile: (file: File) => void }
+type MenuProps = {
+  busy: boolean
+  onProtected: () => void
+  onPlain: () => void
+  onFile: (file: File) => void
+  onArchive: (archive: VaultArchiveInfo) => void
+}
 
-function Menu({ busy, onProtected, onPlain, onFile }: MenuProps) {
-  const input = useRef<HTMLInputElement>(null)
+function Menu({ busy, onProtected, onPlain, onFile, onArchive }: MenuProps) {
+  const [vault] = useLoad('vault', getVaultState)
+  const archives = vault.status === 'ready' && vault.value.setup ? vault.value.archives : []
   return (
     <>
       <h2>Exportar</h2>
@@ -285,20 +311,20 @@ function Menu({ busy, onProtected, onPlain, onFile }: MenuProps) {
       </IonButton>
       <h2>Importar</h2>
       <p>Engade á túa conta os pacientes dun ficheiro exportado desde Kinotest, tamén se é doutra conta.</p>
-      <input
-        ref={input}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = '' // choosing the same file again must fire the event
-          if (file) onFile(file)
-        }}
-      />
-      <IonButton expand="block" fill="outline" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? <IonSpinner name="crescent" /> : 'Escoller un ficheiro'}
-      </IonButton>
+      <FileButton onFile={onFile} busy={busy} />
+      {archives.map((a) => (
+        <section key={a.id}>
+          <h2>Datos anteriores</h2>
+          <p>
+            Empezaches desde cero o {new Date(a.archivedAt).toLocaleDateString()}. Gardamos os datos de antes, cifrados, ata o{' '}
+            {new Date(a.expiresAt).toLocaleDateString()}. Se atopaches o contrasinal ou o código que tiñas, podes
+            recuperalos.
+          </p>
+          <IonButton expand="block" fill="outline" onClick={() => onArchive(a)}>
+            Recuperar os datos anteriores
+          </IonButton>
+        </section>
+      ))}
     </>
   )
 }
@@ -382,52 +408,6 @@ function PlainExport({ onDone }: { onDone: (unreadable: number) => void }) {
         </IonList>
       )}
     </>
-  )
-}
-
-function FilePassword({ text, onOpen }: { text: string; onOpen: (plain: string) => Promise<void> }) {
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!password || busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      await onOpen(await decryptExport(text, password))
-    } catch (err) {
-      setError(
-        err instanceof CryptoError && err.code === 'decrypt'
-          ? 'O contrasinal non é correcto ou o ficheiro está danado.'
-          : 'Non se puido abrir o ficheiro.',
-      )
-    }
-    setBusy(false)
-  }
-
-  return (
-    <form onSubmit={(e) => void submit(e)}>
-      <h2>Contrasinal do ficheiro</h2>
-      <p>Escribe o contrasinal que creaches ao exportalo.</p>
-      <IonList inset>
-        <IonItem>
-          <IonInput
-            label="Contrasinal"
-            labelPlacement="stacked"
-            type="password"
-            autocomplete="off"
-            value={password}
-            onIonInput={(e) => setPassword(String(e.detail.value ?? ''))}
-          />
-        </IonItem>
-      </IonList>
-      {error && <Failure>{error}</Failure>}
-      <IonButton type="submit" expand="block" disabled={!password || busy}>
-        {busy ? <IonSpinner name="crescent" /> : 'Abrir'}
-      </IonButton>
-    </form>
   )
 }
 

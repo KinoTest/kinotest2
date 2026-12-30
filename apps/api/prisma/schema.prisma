@@ -28,6 +28,8 @@ model User {
   vault           Vault?
   vaultPatients   VaultPatient[]
   plainExports    PlainExport[]
+  vaultArchives   VaultArchive[]
+  vaultResets     VaultResetToken[]
 }
 
 // Magic-link token (single use). Only the hash is stored. The user is created on verify.
@@ -111,6 +113,7 @@ enum KeyWrapKind {
 model Vault {
   userId            String    @id
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generation        String    @default(uuid()) // a new one after starting over: devices with the old key are refused
   quizVersion       Int // version of the quiz texts the therapist answered at setup
   quizAnsweredAt    DateTime
   recoveryCheckedAt DateTime // last time the recovery key was set up or checked (periodic check)
@@ -136,10 +139,13 @@ model KeyWrap {
 }
 
 // An encrypted patient. The id comes from the app (the encrypted block is bound to it).
+// Either in use (`therapistId`) or set aside after starting over (`archiveId`): a CHECK in the migration.
 model VaultPatient {
   id          String         @id
-  therapistId String
-  therapist   User           @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  therapistId String?
+  therapist   User?          @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  archiveId   String?
+  archive     VaultArchive?  @relation(fields: [archiveId], references: [id], onDelete: Cascade)
   data        String
   version     Int            @default(1)
   createdAt   DateTime       @default(now())
@@ -147,6 +153,7 @@ model VaultPatient {
   sessions    VaultSession[]
 
   @@index([therapistId])
+  @@index([archiveId])
 }
 
 // An encrypted session. Only the date is in clear, so the API can order and page.
@@ -174,4 +181,32 @@ model PlainExport {
   createdAt   DateTime @default(now())
 
   @@index([userId])
+}
+
+// What a therapist who lost their keys had before starting over: the encrypted patients and the wrapped copies of
+// their key (KeyWrap rows as JSON). Kept for a while in case the password or the recovery key turns up.
+model VaultArchive {
+  id         String         @id @default(uuid())
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wraps      Json
+  archivedAt DateTime       @default(now())
+  expiresAt  DateTime
+  patients   VaultPatient[]
+
+  @@index([userId])
+}
+
+// The link that confirms starting over (single use, only the hash). Only for the vault it was asked for.
+model VaultResetToken {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generation String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }

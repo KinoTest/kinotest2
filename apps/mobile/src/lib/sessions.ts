@@ -1,8 +1,7 @@
-import type { MasterKey } from '@kinotest/crypto'
 import { notesPreview, type EncryptedSession, type SessionRemedy } from '@kinotest/shared'
-import { apiJson } from './http.ts'
 import { openRows, openSession, saveWithMerge, sealSession } from './records.ts'
-import { requireMasterKey } from './vaultKey.ts'
+import { vaultJson } from './vaultHttp.ts'
+import { requireMasterKey, type OpenVault } from './vaultKey.ts'
 
 /** One row of the patient's sessions (newest first). `date` is "YYYY-MM-DD". */
 export type SessionSummary = { id: string; date: string; notesPreview: string }
@@ -18,17 +17,17 @@ export type SessionDetail = {
   updatedAt: string
 }
 
-const base = (patientId: string) => `/api/me/vault/patients/${encodeURIComponent(patientId)}/sessions`
+const base = (patientId: string) => `/patients/${encodeURIComponent(patientId)}/sessions`
 const one = (patientId: string, id: string) => `${base(patientId)}/${encodeURIComponent(id)}`
 
-async function open(key: MasterKey, { data, ...row }: EncryptedSession): Promise<SessionDetail> {
+async function open(key: OpenVault, { data, ...row }: EncryptedSession): Promise<SessionDetail> {
   const { notes, remedies } = await openSession(key, row.id, data)
   return { ...row, notes, remedies }
 }
 
 export async function listSessions(patientId: string): Promise<SessionSummary[]> {
   const key = requireMasterKey()
-  const rows = await apiJson<EncryptedSession[]>(base(patientId))
+  const rows = await vaultJson<EncryptedSession[]>(key, base(patientId))
   return Promise.all(
     rows.map((row) =>
       open(key, row).then(
@@ -41,24 +40,24 @@ export async function listSessions(patientId: string): Promise<SessionSummary[]>
 }
 
 /** Every session of a patient, newest first, to export them. */
-export const readSessions = async (key: MasterKey, patientId: string) =>
-  openRows(await apiJson<EncryptedSession[]>(base(patientId)), (row) => open(key, row))
+export const readSessions = async (key: OpenVault, patientId: string) =>
+  openRows(await vaultJson<EncryptedSession[]>(key, base(patientId)), (row) => open(key, row))
 
 /** The ids already stored (no need to decrypt anything). */
-export const sessionIds = async (patientId: string): Promise<string[]> =>
-  (await apiJson<EncryptedSession[]>(base(patientId))).map((s) => s.id)
+export const sessionIds = async (key: OpenVault, patientId: string): Promise<string[]> =>
+  (await vaultJson<EncryptedSession[]>(key, base(patientId))).map((s) => s.id)
 
-const load = async (key: MasterKey, patientId: string, id: string) =>
-  open(key, await apiJson<EncryptedSession>(one(patientId, id)))
+const load = async (key: OpenVault, patientId: string, id: string) =>
+  open(key, await vaultJson<EncryptedSession>(key, one(patientId, id)))
 
 export const getSession = async (patientId: string, id: string): Promise<SessionDetail> =>
   load(requireMasterKey(), patientId, id)
 
 type NewSession = { date: string; notes: string; remedies: SessionRemedy[] }
 
-export async function addSession(key: MasterKey, patientId: string, id: string, s: NewSession): Promise<SessionDetail> {
+export async function addSession(key: OpenVault, patientId: string, id: string, s: NewSession): Promise<SessionDetail> {
   const body = { id, date: s.date, data: await sealSession(key, id, s) }
-  return open(key, await apiJson<EncryptedSession>(base(patientId), { method: 'POST', body }))
+  return open(key, await vaultJson<EncryptedSession>(key, base(patientId), { method: 'POST', body }))
 }
 
 /** The id is made here: the encrypted block is bound to it. */
@@ -77,11 +76,11 @@ export async function updateSession(
     patch,
     async (s) => {
       const body = { date: s.date, data: await sealSession(key, s.id, s), version: s.version }
-      return open(key, await apiJson<EncryptedSession>(one(patientId, s.id), { method: 'PUT', body }))
+      return open(key, await vaultJson<EncryptedSession>(key, one(patientId, s.id), { method: 'PUT', body }))
     },
     () => load(key, patientId, session.id),
   )
 }
 
-export const deleteSession = (patientId: string, id: string): Promise<void> =>
-  apiJson<void>(one(patientId, id), { method: 'DELETE' })
+export const deleteSession = async (patientId: string, id: string): Promise<void> =>
+  vaultJson<void>(requireMasterKey(), one(patientId, id), { method: 'DELETE' })

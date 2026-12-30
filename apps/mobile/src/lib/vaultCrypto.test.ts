@@ -11,6 +11,8 @@ async function setupState() {
   const prepared = await prepareSetup('unha frase longa de proba', FAST)
   const state: Extract<VaultState, { setup: true }> = {
     setup: true,
+    generation: 'g1',
+    archives: [],
     quizVersion: 1,
     recoveryCheckedAt: new Date().toISOString(),
     wraps: prepared.wraps.map((w) => ({

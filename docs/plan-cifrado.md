@@ -80,11 +80,34 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - **Comprobación periódica** (cada seis meses):
   - faise ao desbloquear, cando toca; o código compróbase **no dispositivo** (tentando abrir a súa copia envolta) e
     nunca vai ao servidor, que só garda a data da última comprobación;
-  - pódese adiar dúas veces (unha semana cada vez); despois o aviso queda fixo, pero **nunca se bloquea o acceso**;
+  - para saltala hai que teclear unha palabra ao chou; lémbrase cada semana ata facela, pero **nunca se bloquea o
+    acceso** (ver «Avisos e calidade do contrasinal»);
   - se non o ten, xera un novo (como arriba);
   - lémbraselle que, sen as súas claves, os datos **só se poderán recuperar se gardou unha copia**, e móstranse as formas de
     desbloqueo activas, suxerindo engadir unha passkey ou frase de paso se só ten o PIN.
 - O mesmo aviso aparece ao configurar o cifrado e nas condicións de uso.
+
+## Empezar desde cero
+**Feito** (ver `docs/decisions.md`). Para quen perdeu o contrasinal e o código pero segue entrando co correo:
+- botón «Tampouco teño o código» na pantalla do código de recuperación;
+- sen présa: buscar o código ou un dispositivo cos datos aínda abertos (e exportalos alí), e comprobar a copia;
+- confirmar cunha palabra e cunha ligazón ao correo; aviso por correo ao rematar;
+- configurar o cifrado outra vez e importar a copia na mesma conta;
+- os datos vellos quedan apartados 30 días, cifrados, e recupéranse se aparece o contrasinal ou o código de antes.
+
+## Avisos e calidade do contrasinal
+Propostas para o futuro (30-12-2026): rexistrar todas as exportacións, comprobar o código dúas veces ao ano,
+ofrecer unha copia tras un mes sen exportación completa e avaliar a calidade do contrasinal en vez da lonxitude.
+
+Matices **por decidir**:
+- **Rexistro:** gardar a `generation`, para que as copias de antes de empezar desde cero non conten. Se falla o rexistro
+  dunha exportación con contrasinal, exportar igual. O rexistro di que se xerou o ficheiro, non que se conserve.
+- **Avisos:** un só á vez, primeiro o do código, e nunca no medio dunha sesión. As datas, no servidor, para que valgan en
+  todos os dispositivos. Saltar as primeiras veces cun botón e pedir a palabra só a partir da terceira.
+- **Copia:** avisar só se hai pacientes e cambios desde a última exportación completa.
+- **Contrasinal da conta:** manter un mínimo baixo (8 caracteres) que non se poida saltar. Non gardar no servidor que
+  alguén aceptou un contrasinal feble: sería unha lista de contas fáciles de atacar.
+- **Contrasinal dun ficheiro exportado:** non deixar aceptar un feble, porque o ficheiro pódese atacar sen límite.
 
 ## Inscrición: tres preguntas
 Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación curta** que enumera o necesario para acceder aos datos
