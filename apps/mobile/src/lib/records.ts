@@ -40,6 +40,13 @@ export const sealSession = (key: MasterKey, id: string, r: Omit<SessionRecord, '
 export const openSession = async (key: MasterKey, id: string, data: string): Promise<SessionRecord> =>
   sessionRecordSchema.parse(await decryptRecord(key, 'session', id, data))
 
+/** Opens every row it can; `unreadable` counts the damaged ones, which must not hide the others. */
+export async function openRows<R, T>(rows: R[], open: (row: R) => Promise<T>): Promise<{ items: T[]; unreadable: number }> {
+  const opened = await Promise.allSettled(rows.map(open))
+  const items = opened.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+  return { items, unreadable: rows.length - items.length }
+}
+
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** `patch` (made over `base`) on top of `current`; null if both changed the same field to different values. */

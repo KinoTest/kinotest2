@@ -27,6 +27,7 @@ model User {
   assignmentsMade TherapyAssignment[] @relation("AssignedBy")
   vault           Vault?
   vaultPatients   VaultPatient[]
+  plainExports    PlainExport[]
 }
 
 // Magic-link token (single use). Only the hash is stored. The user is created on verify.
@@ -160,4 +161,17 @@ model VaultSession {
   updatedAt DateTime     @updatedAt
 
   @@index([patientId, date])
+}
+
+// An export without a password that the therapist asked for, after reading the reminder of their duties.
+// `patientId` null = the whole account. Not a relation: the record outlives the patient.
+model PlainExport {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  textVersion Int // version of the reminder shown
+  patientId   String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
 }

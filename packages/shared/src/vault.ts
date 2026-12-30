@@ -79,6 +79,10 @@ export const updateEncryptedSessionSchema = z.object({
   version: z.int().min(1),
 })
 
+/** Recorded before an export without a password: the version of the reminder shown and whose data (none = everyone's). */
+export const plainExportSchema = z.object({ textVersion: z.int().min(1), patientId: vaultIdSchema.optional() })
+export type PlainExportInput = z.input<typeof plainExportSchema>
+
 /** GET /api/me/vault */
 export type VaultState =
   | { setup: false }

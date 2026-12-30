@@ -158,7 +158,7 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
 4. App: pantallas sobre os datos descifrados, copia dos remedios, bloqueo e pestanas (1–1,5 semanas). **Feito**:
    configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
    e entre pestanas (ver `docs/decisions.md`).
-5. Exportar e importar (4–5 días).
+5. Exportar e importar (4–5 días). **Feito**: `/patients/transfer` (ver `docs/decisions.md`).
 6. Passkey con PRF (3–4 días).
 7. PIN coa parte do servidor e o segredo do dispositivo (3–4 días).
 8. Sincronización offline de pacientes e sesións (PWA, 1 semana).
@@ -170,4 +170,5 @@ Total aproximado: 7–9 semanas, sen a revisión externa.
 1. **Bloqueo:** tempos de inactividade (proposta: 15 min no móbil, 5 no escritorio).
 2. **«Lembrar neste dispositivo»** durante uns días: permitilo? (Equivale a non ter cifrado local nese tempo.)
 3. **Varios identificadores** (segundo correo, teléfono): cando.
-4. **Palabra de confirmación:** confirmar que a app escolle unha ao chou da lista cada vez, e a lista definitiva.
+4. **Palabra de confirmación:** a app escolle unha ao chou cada vez (`CONFIRM_WORDS` en `apps/mobile/src/lib/transfer.ts`);
+   queda confirmar a lista.

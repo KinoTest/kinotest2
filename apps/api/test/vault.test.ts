@@ -191,3 +191,22 @@ describe('vault: sessions', () => {
     await api().post(base(p)).set(auth).send({ id: randomUUID(), date: '2026-11-01', data }).expect(201)
   })
 })
+
+describe('vault: exports without a password', () => {
+  const url = '/api/me/vault/plain-exports'
+
+  it('records the reminder and the scope, and only for own patients', async () => {
+    const t1 = await asTherapist(1)
+    const t2 = await asTherapist(2)
+    const id = randomUUID()
+    await api().post('/api/me/vault/patients').set(t1).send({ id, data: sealed() }).expect(201)
+    await api().post(url).send({ textVersion: 1 }).expect(401)
+    await api().post(url).set(t1).send({}).expect(400)
+    await api().post(url).set(t2).send({ textVersion: 1, patientId: id }).expect(404)
+    await api().post(url).set(t1).send({ textVersion: 1, patientId: id }).expect(204)
+    await api().post(url).set(t1).send({ textVersion: 1 }).expect(204)
+    await api().delete(`/api/me/vault/patients/${id}`).set(t1).expect(204)
+    const rows = await prisma.plainExport.findMany({ orderBy: { createdAt: 'asc' } })
+    expect(rows.map((r) => r.patientId)).toEqual([id, null]) // outlives the patient
+  })
+})

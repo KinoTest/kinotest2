@@ -1,7 +1,7 @@
 import type { MasterKey } from '@kinotest/crypto'
 import { notesPreview, type EncryptedSession, type SessionRemedy } from '@kinotest/shared'
 import { apiJson } from './http.ts'
-import { openSession, saveWithMerge, sealSession } from './records.ts'
+import { openRows, openSession, saveWithMerge, sealSession } from './records.ts'
 import { requireMasterKey } from './vaultKey.ts'
 
 /** One row of the patient's sessions (newest first). `date` is "YYYY-MM-DD". */
@@ -40,21 +40,30 @@ export async function listSessions(patientId: string): Promise<SessionSummary[]>
   )
 }
 
+/** Every session of a patient, newest first, to export them. */
+export const readSessions = async (key: MasterKey, patientId: string) =>
+  openRows(await apiJson<EncryptedSession[]>(base(patientId)), (row) => open(key, row))
+
+/** The ids already stored (no need to decrypt anything). */
+export const sessionIds = async (patientId: string): Promise<string[]> =>
+  (await apiJson<EncryptedSession[]>(base(patientId))).map((s) => s.id)
+
 const load = async (key: MasterKey, patientId: string, id: string) =>
   open(key, await apiJson<EncryptedSession>(one(patientId, id)))
 
 export const getSession = async (patientId: string, id: string): Promise<SessionDetail> =>
   load(requireMasterKey(), patientId, id)
 
-export async function createSession(
-  patientId: string,
-  s: { date: string; notes: string; remedies: SessionRemedy[] },
-): Promise<SessionDetail> {
-  const key = requireMasterKey()
-  const id = crypto.randomUUID() // the encrypted block is bound to its id
+type NewSession = { date: string; notes: string; remedies: SessionRemedy[] }
+
+export async function addSession(key: MasterKey, patientId: string, id: string, s: NewSession): Promise<SessionDetail> {
   const body = { id, date: s.date, data: await sealSession(key, id, s) }
   return open(key, await apiJson<EncryptedSession>(base(patientId), { method: 'POST', body }))
 }
+
+/** The id is made here: the encrypted block is bound to it. */
+export const createSession = async (patientId: string, s: NewSession): Promise<SessionDetail> =>
+  addSession(requireMasterKey(), patientId, crypto.randomUUID(), s)
 
 /** `session` is the one the change was made over. Throws ConflictError if the same field changed elsewhere. */
 export async function updateSession(

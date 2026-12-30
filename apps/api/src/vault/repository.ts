@@ -76,6 +76,9 @@ export const vaultRepository = {
     return count > 0
   },
 
+  recordPlainExport: (userId: string, textVersion: number, patientId?: string) =>
+    prisma.plainExport.create({ data: { userId, textVersion, patientId: patientId ?? null } }),
+
   // --- Patients ---
   listPatients: (therapistId: string) =>
     prisma.vaultPatient.findMany({ where: { therapistId }, select: recordSelect, orderBy: { createdAt: 'asc' } }),
