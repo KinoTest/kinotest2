@@ -38,6 +38,9 @@ function NewRecoveryKeyContent() {
   const check = async (mode: VaultKeyMode, value: string) => {
     if (await raw.open(mode, value)) setStep({ name: 'code', ...(await newRecoveryKey(raw.get().bytes)) })
   }
+  const checkPasskey = async () => {
+    if (await raw.openPasskey()) setStep({ name: 'code', ...(await newRecoveryKey(raw.get().bytes)) })
+  }
 
   let body
   if (step.name === 'check')
@@ -49,6 +52,7 @@ function NewRecoveryKeyContent() {
         submitLabel="Seguinte"
         hasPassphrase
         onSubmit={check}
+        onPasskey={raw.hasPasskey ? checkPasskey : undefined}
         onNoCode={() => setStep({ name: 'lost' })}
       />
     )

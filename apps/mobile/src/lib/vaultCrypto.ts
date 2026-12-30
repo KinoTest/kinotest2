@@ -6,6 +6,7 @@ import {
   generateRecoveryKey,
   importMasterKey,
   kekFromPassphrase,
+  kekFromPrf,
   kekFromRecoveryKey,
   masterKeyProof,
   parseRecoveryKey,
@@ -19,7 +20,8 @@ import {
   type Bytes,
   type MasterKey,
 } from '@kinotest/crypto'
-import type { KeyWrapInput, VaultState } from '@kinotest/shared'
+import type { KeyWrapInput, StoredWrap, VaultState } from '@kinotest/shared'
+import type { PasskeySecret } from './passkey.ts'
 import type { OpenVault } from './vaultKey.ts'
 
 /** Minimum length of the passphrase. Above it, a weak one can still be used after a warning (passwordQuality.ts). */
@@ -62,6 +64,15 @@ export async function newRecoveryKey(raw: Bytes): Promise<{ text: string; wrap: 
   }
 }
 
+/** A wrapped copy of the raw master key for a passkey. Wipes its secret. */
+export async function passkeyWrap(raw: Bytes, { ref, prf }: PasskeySecret): Promise<KeyWrapInput> {
+  try {
+    return { kind: 'prf', ref, wrapped: await wrapMasterKey(raw, await kekFromPrf(prf), 'prf', ref) }
+  } finally {
+    prf.fill(0)
+  }
+}
+
 /** First setup, step 1: the material, kept in memory while the therapist writes down and confirms the recovery key. */
 export async function prepareSetup(
   passphrase: string,
@@ -93,12 +104,30 @@ export async function openWithPassphrase(state: WithWraps, passphrase: string): 
   return unwrapMasterKey(w.wrapped, kek, 'passphrase')
 }
 
+export const passkeysOf = (state: WithWraps): StoredWrap[] => state.wraps.filter((w) => w.kind === 'prf')
+
+/** The raw master key, opened with a passkey. The caller wipes it. Wipes the secret. Throws CryptoError `decrypt` if it is another one. */
+export async function openWithPasskey(state: WithWraps, { ref, prf }: PasskeySecret): Promise<Bytes> {
+  try {
+    const w = passkeysOf(state).find((x) => x.ref === ref)
+    if (!w) throw new Error('Sen copia desa passkey')
+    return await unwrapMasterKey(w.wrapped, await kekFromPrf(prf), 'prf', ref)
+  } finally {
+    prf.fill(0)
+  }
+}
+
+type Unlocked = { vault: OpenVault; proof: string }
+
 /** The key, and the proof of having opened it (see registerProof). Throws CryptoError `decrypt` if the passphrase is wrong. */
-export async function unlockWithPassphrase(
-  state: SetupState,
-  passphrase: string,
-): Promise<{ vault: OpenVault; proof: string }> {
-  const raw = await openWithPassphrase(state, passphrase)
+export const unlockWithPassphrase = async (state: SetupState, passphrase: string): Promise<Unlocked> =>
+  unlockRaw(state, await openWithPassphrase(state, passphrase))
+
+export const unlockWithPasskey = async (state: SetupState, secret: PasskeySecret): Promise<Unlocked> =>
+  unlockRaw(state, await openWithPasskey(state, secret))
+
+/** Wipes `raw`. */
+async function unlockRaw(state: SetupState, raw: Bytes): Promise<Unlocked> {
   try {
     return {
       vault: { ...(await importMasterKey(raw)), generation: state.generation },

@@ -1,7 +1,17 @@
 import { CryptoError, decryptRecord, encryptRecord, type Argon2Params } from '@kinotest/crypto'
 import type { VaultState } from '@kinotest/shared'
 import { describe, expect, it } from 'vitest'
-import { importMasterKey, newRecoveryKey, openWithPassphrase, openWithRecoveryKey, passphraseWrap, prepareSetup, unlockWithPassphrase } from './vaultCrypto.ts'
+import {
+  importMasterKey,
+  newRecoveryKey,
+  openWithPassphrase,
+  openWithRecoveryKey,
+  passkeyWrap,
+  passphraseWrap,
+  prepareSetup,
+  unlockWithPasskey,
+  unlockWithPassphrase,
+} from './vaultCrypto.ts'
 import { isIdle } from './vaultKey.ts'
 
 const FAST: Argon2Params = { memoryKiB: 64, iterations: 1, parallelism: 1 }
@@ -49,6 +59,22 @@ describe('vault setup and unlock', () => {
     const opened = await importMasterKey(await openWithRecoveryKey({ wraps }, text))
     expect(await decryptRecord(opened, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
     await expect(openWithRecoveryKey({ wraps }, recoveryText)).rejects.toMatchObject({ code: 'decrypt' })
+  })
+
+  it('a passkey opens the same master key; another secret or another passkey does not', async () => {
+    const { state, key, proof: setupProof } = await setupState()
+    const sealed = await encryptRecord(key, 'patient', 'p1', { name: 'Ana' })
+    const secret = (ref = 'cred1', byte = 7) => ({ ref, prf: new Uint8Array(32).fill(byte) })
+    const used = secret()
+    const wrap = await passkeyWrap(await openWithPassphrase(state, 'unha frase longa de proba'), used)
+    expect(used.prf.every((b) => b === 0)).toBe(true) // wiped
+    const stored = { kind: wrap.kind, ref: 'cred1', wrapped: wrap.wrapped, salt: null, params: null, createdAt: '' }
+    const next = { ...state, wraps: [...state.wraps, stored, { ...stored, ref: 'cred2' }] }
+    const { vault, proof } = await unlockWithPasskey(next, secret())
+    expect(proof).toBe(setupProof)
+    expect(await decryptRecord(vault, 'patient', 'p1', sealed)).toEqual({ name: 'Ana' })
+    await expect(unlockWithPasskey(next, secret('cred1', 8))).rejects.toMatchObject({ code: 'decrypt' })
+    await expect(unlockWithPasskey(next, secret('cred2'))).rejects.toMatchObject({ code: 'decrypt' }) // bound to its id
   })
 
   it('the passphrase and the recovery key open the same master key', async () => {

@@ -1,14 +1,17 @@
 import type { Bytes } from '@kinotest/crypto'
 import type { VaultState } from '@kinotest/shared'
 import { useEffect, useRef, useState } from 'react'
+import { askPasskey, passkeysAvailable } from '../lib/passkey.ts'
 import type { VaultKeyMode } from '../lib/keyError.ts'
 import {
   hasPassphrase,
   importMasterKey,
   openWithRecoveryKey,
+  passkeysOf,
   passphraseWrap,
   putWrap,
   registerProof,
+  unlockWithPasskey,
   unlockWithPassphrase,
   wipe,
 } from '../lib/vault.ts'
@@ -24,7 +27,7 @@ type Props = {
 }
 
 /**
- * Opens the patients' data with the password or, if forgotten, with the recovery key. After the recovery key the
+ * Opens the patients' data with a passkey, with the password or, if forgotten, with the recovery key. After the recovery key the
  * therapist has to choose a new password before going on (the old one stops working).
  */
 export default function VaultUnlock({ state, onReset }: Props) {
@@ -39,13 +42,17 @@ export default function VaultUnlock({ state, onReset }: Props) {
     [],
   )
 
+  const unlock = ({ vault, proof }: Awaited<ReturnType<typeof unlockWithPassphrase>>) => {
+    // Set up before the proof existed. Not waited for: if it fails, another time.
+    if (!state.hasProof) void registerProof(state, proof).catch(() => {})
+    unlockVault(vault)
+  }
+
+  const passkeys = passkeysAvailable() ? passkeysOf(state).map((p) => p.ref) : []
+  const withPasskey = async () => unlock(await unlockWithPasskey(state, await askPasskey(passkeys)))
+
   const submit = async (mode: VaultKeyMode, value: string) => {
-    if (mode === 'passphrase') {
-      const { vault, proof } = await unlockWithPassphrase(state, value)
-      // Set up before the proof existed. Not waited for: if it fails, another time.
-      if (!state.hasProof) void registerProof(state, proof).catch(() => {})
-      return unlockVault(vault)
-    }
+    if (mode === 'passphrase') return unlock(await unlockWithPassphrase(state, value))
     raw.current = await openWithRecoveryKey(state, value)
     setRecovered(true)
   }
@@ -84,6 +91,7 @@ export default function VaultUnlock({ state, onReset }: Props) {
       submitLabel="Abrir"
       hasPassphrase={hasPassphrase(state)}
       onSubmit={submit}
+      onPasskey={passkeys.length > 0 ? withPasskey : undefined}
       onNoCode={() => setStartingOver(true)}
     />
   )

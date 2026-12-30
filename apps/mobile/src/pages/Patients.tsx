@@ -76,6 +76,7 @@ function PatientsContent() {
     void presentActions({
       buttons: [
         { text: 'Exportar e importar', handler: () => router.push('/patients/transfer') },
+        { text: 'Abrir coa pegada ou coa cara', handler: () => router.push('/patients/passkeys') },
         { text: 'Cambiar o contrasinal', handler: () => router.push('/patients/password') },
         { text: 'Código de recuperación novo', handler: () => router.push('/patients/recovery-code') },
         { text: 'Cancelar', role: 'cancel' },

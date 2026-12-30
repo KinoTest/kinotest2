@@ -1,6 +1,6 @@
 # Kinotest: plan do cifrado de extremo a extremo de pacientes e sesións
 
-Estado: **fases 1 a 5 feitas** (30-12-2026); o PIN (fase 7), postergado. O feito está en `docs/decisions.md` e o
+Estado: **fases 1 a 6 feitas** (30-12-2026; a passkey, sen probar en dispositivos reais); o PIN (fase 7), postergado. O feito está en `docs/decisions.md` e o
 pendente, en `docs/todo.md`; aquí quedan o plan completo e as decisións abertas.
 
 ## Obxectivo
@@ -188,8 +188,8 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
    configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
    e entre pestanas (ver `docs/decisions.md`).
 5. Exportar e importar (4–5 días). **Feito**: `/patients/transfer` (ver `docs/decisions.md`).
-6. Passkey con PRF (3–4 días). **Viable** (avaliada o 30-12-2026; probado `create` + `get` con PRF nun Chromium cun
-   autenticador virtual, falta en dispositivos reais):
+6. Passkey con PRF (3–4 días). **Feita**, falta probala en dispositivos reais (`/patients/passkeys`, ver
+   `docs/decisions.md`):
    - soporte segundo fontes de terceiros: iOS 18.4+, macOS 15+, Android con Google Password Manager e Windows 11
      24H2/25H2 coa actualización de febreiro de 2026; Windows 10, non. Hai xestores que non dan PRF sen avisar;
    - por iso é **opcional e engadida** ao contrasinal e ao código, nunca no seu lugar, e só se garda despois de que un
