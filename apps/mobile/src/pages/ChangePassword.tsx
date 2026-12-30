@@ -1,26 +1,21 @@
-import { CryptoError, type Bytes } from '@kinotest/crypto'
+import type { Bytes } from '@kinotest/crypto'
 import {
   IonBackButton,
-  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
-  IonInput,
-  IonItem,
-  IonList,
-  IonSpinner,
-  IonText,
   IonToolbar,
   useIonRouter,
   useIonToast,
 } from '@ionic/react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import NewPassphraseForm, { passphraseHint } from '../components/NewPassphraseForm.tsx'
 import PageTitle from '../components/PageTitle.tsx'
+import VaultKeyForm, { type VaultKeyMode } from '../components/VaultKeyForm.tsx'
 import VaultPage from '../components/VaultPage.tsx'
-import { getVaultState, openWithPassphrase, passphraseWrap, putWrap, wipe } from '../lib/vault.ts'
+import { getVaultState, openWithPassphrase, openWithRecoveryKey, passphraseWrap, putWrap, wipe } from '../lib/vault.ts'
 
-/** /patients/password: a new password («contrasinal») for the patients' data, knowing the current one. */
+/** /patients/password: a new password («contrasinal») for the patients' data, with the current one or, if forgotten, the recovery key. */
 export default function ChangePassword() {
   return (
     <VaultPage>
@@ -30,13 +25,10 @@ export default function ChangePassword() {
 }
 
 function ChangePasswordContent() {
-  const [current, setCurrent] = useState('')
   const [checked, setChecked] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
   const [presentToast] = useIonToast()
   const router = useIonRouter()
-  // The raw master key between the current password and the new one: only in memory, wiped as soon as possible.
+  // The raw master key between checking who asks and the new password: only in memory, wiped as soon as possible.
   const raw = useRef<Bytes | null>(null)
   const gone = useRef(false)
   useEffect(() => {
@@ -48,24 +40,13 @@ function ChangePasswordContent() {
     }
   }, [])
 
-  const check = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!current || busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      const state = await getVaultState() // fresh: it may have been changed on another device
-      if (!state.setup) throw new Error('Sen configurar')
-      const bytes = await openWithPassphrase(state, current)
-      if (gone.current) return wipe(bytes) // locked or left meanwhile
-      raw.current = bytes
-      setCurrent('')
-      setChecked(true)
-    } catch (err) {
-      const wrong = err instanceof CryptoError && err.code === 'decrypt'
-      setError(wrong ? 'O contrasinal non é correcto.' : 'Non se puido comprobar. Téntao de novo.')
-    }
-    setBusy(false)
+  const check = async (mode: VaultKeyMode, value: string) => {
+    const state = await getVaultState() // fresh: it may have been changed on another device
+    if (!state.setup) throw new Error('Sen configurar')
+    const bytes = await (mode === 'passphrase' ? openWithPassphrase(state, value) : openWithRecoveryKey(state, value))
+    if (gone.current) return wipe(bytes) // locked or left meanwhile
+    raw.current = bytes
+    setChecked(true)
   }
 
   const save = async (passphrase: string) => {
@@ -98,34 +79,14 @@ function ChangePasswordContent() {
               {passphraseHint}
             </NewPassphraseForm>
           ) : (
-            <form onSubmit={(e) => void check(e)}>
-              <h2>Escribe o contrasinal actual</h2>
-              <p>É o que usas para ver os datos dos teus pacientes.</p>
-              <IonList inset>
-                <IonItem>
-                  <IonInput
-                    label="Contrasinal actual"
-                    labelPlacement="stacked"
-                    type="password"
-                    autocomplete="current-password"
-                    value={current}
-                    onIonInput={(e) => setCurrent(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
-              </IonList>
-              {error && (
-                <IonText color="danger">
-                  <p role="alert">{error}</p>
-                </IonText>
-              )}
-              <IonButton type="submit" expand="block" disabled={!current || busy}>
-                {busy ? <IonSpinner name="crescent" /> : 'Seguinte'}
-              </IonButton>
-              <p className="vault-hint">
-                Se non o lembras, bloquea os datos co cadeado da lista de pacientes e escolle «Esquecín o contrasinal».
-                Precisarás o código de recuperación.
-              </p>
-            </form>
+            <VaultKeyForm
+              title="Escribe o contrasinal actual"
+              text="É o que usas para ver os datos dos teus pacientes."
+              label="Contrasinal actual"
+              submitLabel="Seguinte"
+              hasPassphrase
+              onSubmit={check}
+            />
           )}
         </div>
       </IonContent>
