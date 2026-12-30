@@ -24,6 +24,7 @@ web (sección «Merca»). O cifrado xa funciona; o que queda está na súa secci
 - [ ] Paxinación en `GET /api/users` (agora ata 200).
 - [ ] Ciclo de vida das contas, parte 2: baixa lóxica (campo opcional coa data de baixa). Decidilo antes de ter
   usuarios reais.
+- [ ] Solicitar a cancelación da conta desde a app, en calquera momento (tamén a antiga, se restaurou os datos noutra).
 - [ ] Convites: reenviar en lote desde a lista de terapeutas (agora só desde a ficha de cada un).
 - [ ] Baixa de propietarios: quitar un email de `OWNER_EMAILS` non degrada a conta. Decidir se debe degradala ou se
   se fai á man (Adminer).
@@ -67,7 +68,10 @@ web (sección «Merca»). O cifrado xa funciona; o que queda está na súa secci
 O feito está en `docs/decisions.md`; o plan, coas fases que quedan, en `docs/plan-cifrado.md`.
 - [ ] Papeleira (postergada, 30-12-2026): poder recuperar durante 30 días os pacientes e as sesións borrados. Protexe
   dos erros propios e de quen roube unha sesión aberta, que hoxe pode borrar sen ter a chave.
-- [ ] Passkey con PRF (fase 6). O PIN (fase 7) queda postergado. A lectura sen conexión (fase 8) vai na sección «PWA».
+- [ ] Passkey con PRF (fase 6; avaliación no plan). Antes de Production, decidir o dominio da app. O PIN (fase 7) queda postergado. A lectura sen conexión (fase 8) vai na sección «PWA».
+- [ ] Renovar a chave mestra e volver cifrar todo desde a app, ao retirar un dispositivo ou se se sospeita que alguén
+  usou o código de recuperación: cambiar o contrasinal ou o código non serve contra quen xa teña a chave. Antes da
+  revisión externa.
 - [ ] Revisión externa da criptografía antes de lanzar (fase 9).
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves só se recuperan se gardou unha copia;
   e as súas obrigas ao exportar sen cifrar.
@@ -111,7 +115,9 @@ repo (ver `docs/decisions.md`, «App Android (Capacitor)»).
 - [ ] Dominio final en `kinotest.me` con HTTPS e `trust proxy` verificado (rate limit pola IP real). Decidir o da app
   do terapeuta **antes de publicala**: a PWA identifícase pola orixe e, se cambia, pérdense as instalacións e as
   sesións. Con app e API baixo `kinotest.me` sería posible a cookie `httpOnly` (`up.railway.app` é un sufixo público).
-- [ ] Cabeceira CSP na app do terapeuta e no panel (os tokens van en `localStorage`).
+- [ ] Cabeceira `frame-ancestors 'none'` (contra o *clickjacking*) na app e no panel: a CSP vai nun `<meta>`, que non a
+  admite. Precisa un `Caddyfile` propio en Railway; facelo xunto coas cabeceiras de `sw.js` (PWA, fase 1).
+- [ ] CSP: comprobar en Staging, tras o despregue, que se ven as imaxes e que o panel pode subir unha.
 - [ ] Decidir se o rexistro aberto precisa protección extra (por exemplo, CAPTCHA) antes de lanzar.
 - [ ] Endurecer o DMARC de `kinotest.me` en Cloudflare: pasalo a `p=none; sp=none; adkim=r; aspf=r` cun `rua`
   externo, revisar os informes (comprobando tamén un envío de Mailjet) e subir a `p=quarantine` e despois a
