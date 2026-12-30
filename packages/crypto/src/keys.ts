@@ -1,4 +1,4 @@
-import { randomBytes, utf8, type Bytes } from './bytes.ts'
+import { randomBytes, toBase64url, utf8, type Bytes } from './bytes.ts'
 import { CryptoError } from './errors.ts'
 
 export const MASTER_KEY_BYTES = 32
@@ -36,6 +36,12 @@ export async function bitsFrom(ikm: Bytes, info: string, length = 32): Promise<B
 
 /** A new master key (raw bytes): wrap it for every unlock method, import it, then wipe it. */
 export const generateMasterKeyBytes = (): Bytes => randomBytes(MASTER_KEY_BYTES)
+
+/**
+ * Shows the API that whoever asks has opened the master key, without telling anything about it (HKDF is one-way). The
+ * API keeps only its hash.
+ */
+export const masterKeyProof = async (raw: Bytes): Promise<string> => toBase64url(await bitsFrom(raw, 'kinotest/proof/v1'))
 
 export async function importMasterKey(raw: Bytes): Promise<MasterKey> {
   if (raw.length !== MASTER_KEY_BYTES) throw new CryptoError('format', 'Chave mestra de lonxitude incorrecta')

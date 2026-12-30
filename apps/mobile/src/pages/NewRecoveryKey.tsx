@@ -77,7 +77,8 @@ function NewRecoveryKeyContent() {
       <NewRecoveryCode
         text={step.text}
         onConfirmed={async () => {
-          await putWrap(raw.get(), step.wrap)
+          const key = raw.get()
+          await putWrap(key, key.bytes, step.wrap)
           void presentToast({ message: 'Código novo gardado. O anterior xa non serve.', duration: 4000 })
           router.push('/patients', 'back')
         }}

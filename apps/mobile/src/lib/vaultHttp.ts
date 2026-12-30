@@ -9,7 +9,7 @@ import { getMasterKey, lockVault } from './vaultKey.ts'
  */
 export async function vaultJson<T>(vault: { generation: string }, path: string, init: JsonInit = {}): Promise<T> {
   try {
-    return await apiJson<T>(`/api/me/vault${path}`, { ...init, headers: { [VAULT_GENERATION_HEADER]: vault.generation } })
+    return await apiJson<T>(`/api/me/vault${path}`, { ...init, headers: { ...init.headers, [VAULT_GENERATION_HEADER]: vault.generation } })
   } catch (err) {
     if (err instanceof ApiError && err.status === 412 && getMasterKey()?.generation === vault.generation) lockVault()
     throw err

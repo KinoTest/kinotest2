@@ -114,6 +114,7 @@ model Vault {
   userId               String    @id
   user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   generation           String    @default(uuid()) // a new one after starting over: devices with the old key are refused
+  proofHash            String? // SHA-256 of the proof of holding the master key. Null: set up before it existed
   quizVersion          Int // version of the quiz texts the therapist answered at setup
   quizAnsweredAt       DateTime
   recoveryCheckedAt    DateTime // last time the recovery key was set up or checked (periodic check)

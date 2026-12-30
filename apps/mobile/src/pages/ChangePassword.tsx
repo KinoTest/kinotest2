@@ -37,7 +37,7 @@ function ChangePasswordContent() {
 
   const save = async (passphrase: string) => {
     const { bytes, generation } = raw.get()
-    await putWrap({ generation }, await passphraseWrap(bytes, passphrase))
+    await putWrap({ generation }, bytes, await passphraseWrap(bytes, passphrase))
     void presentToast({ message: 'Contrasinal cambiado.', duration: 3000 })
     router.push('/patients', 'back')
   }

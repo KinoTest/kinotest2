@@ -13,7 +13,7 @@ type Step =
   | { name: 'intro' }
   | { name: 'quiz'; index: number }
   | { name: 'passphrase' }
-  | { name: 'recovery'; recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey }
+  | { name: 'recovery'; recoveryText: string; wraps: KeyWrapInput[]; key: MasterKey; proof: string }
 
 type Props = { onDone: () => void }
 
@@ -124,7 +124,7 @@ export default function VaultSetup({ onDone }: Props) {
       text={step.recoveryText}
       onConfirmed={async () => {
         try {
-          const { generation } = await saveSetup(step.wraps, QUIZ_VERSION)
+          const { generation } = await saveSetup({ wraps: step.wraps, proof: step.proof, quizVersion: QUIZ_VERSION })
           unlockVault({ ...step.key, generation })
         } catch (err) {
           // 409: another device finished the setup first; its keys are the ones that count.

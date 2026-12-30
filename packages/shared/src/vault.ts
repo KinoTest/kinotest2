@@ -56,9 +56,13 @@ export type KeyWrapInput = z.input<typeof keyWrapSchema>
 export const hasRequiredWraps = (kinds: KeyWrapKind[]): boolean =>
   kinds.includes('recovery') && (kinds.includes('passphrase') || kinds.includes('prf'))
 
-/** First setup: the wrapped copies and the version of the quiz texts the therapist answered. */
+/** Proof of holding the master key: 32 bytes derived from it. Only sent when the raw key is at hand (just unlocked). */
+export const vaultProofSchema = z.string().regex(new RegExp(`^${b64}{43}$`))
+export const VAULT_PROOF_HEADER = 'X-Vault-Proof'
+
+/** First setup: the proof, the wrapped copies and the version of the quiz texts the therapist answered. */
 export const vaultSetupSchema = z
-  .object({ wraps: z.array(keyWrapSchema).min(2).max(20), quizVersion: z.int().min(1) })
+  .object({ wraps: z.array(keyWrapSchema).min(2).max(20), quizVersion: z.int().min(1), proof: vaultProofSchema })
   .refine((v) => hasRequiredWraps(v.wraps.map((w) => w.kind)), {
     message: 'Fan falta o código de recuperación e unha frase de paso ou passkey',
   })
@@ -110,6 +114,8 @@ export type VaultState =
   | {
       setup: true
       generation: string
+      /** False if set up before the proof existed: the app registers it when unlocking. */
+      hasProof: boolean
       quizVersion: number
       recoveryCheckedAt: string
       /** Time to ask for the recovery key again, and how many times in a row it was put off. */
