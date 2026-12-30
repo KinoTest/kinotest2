@@ -1,5 +1,5 @@
 import { encryptExport, type MasterKey } from '@kinotest/crypto'
-import type { EncryptedPatient, EncryptedSession, PlainExportInput } from '@kinotest/shared'
+import type { ExportRecordInput, EncryptedPatient, EncryptedSession } from '@kinotest/shared'
 import { downloadText } from './download.ts'
 import { apiJson } from './http.ts'
 import { addPatient, patientIds, readPatients } from './patients.ts'
@@ -16,8 +16,8 @@ export const PLAIN_TEXT_VERSION = 1
 const CONFIRM_WORDS = ['exportar', 'gardar', 'continuar', 'entendo', 'acepto']
 export const confirmWord = (): string => CONFIRM_WORDS[Math.floor(Math.random() * CONFIRM_WORDS.length)]!
 
-const recordPlainExport = async (body: PlainExportInput): Promise<void> =>
-  vaultJson<void>(requireMasterKey(), '/plain-exports', { method: 'POST', body })
+const recordExport = (vault: { generation: string }, body: ExportRecordInput): Promise<void> =>
+  vaultJson<void>(vault, '/exports', { method: 'POST', body })
 
 /** The data was locked (or the account changed) halfway: nothing else may be read or written with that key. */
 const stillUnlocked = (key: unknown) => {
@@ -76,16 +76,20 @@ const today = () => new Date().toLocaleDateString('sv') // YYYY-MM-DD, local
 
 /** The whole account, encrypted with a password of its own. Returns how many damaged records were left out. */
 export async function exportProtected(password: string): Promise<number> {
+  const vault = requireMasterKey()
   const { patients, unreadable } = await readAccount()
   const text = await encryptExport(toExportText(patients), password)
   downloadText(`kinotest-${today()}-protexido.json`, text, 'application/json')
+  // Not waited for, and it may fail: having the copy matters more than recording it.
+  void recordExport(vault, { kind: 'protected' }).catch(() => {})
   return unreadable
 }
 
-/** Without a password: recorded in the API first. */
+/** Without a password: recorded in the API first, and if that fails there is no file. */
 export async function exportPlain(patientId?: string): Promise<number> {
+  const vault = requireMasterKey()
   const { patients, unreadable } = await readAccount(patientId)
-  await recordPlainExport({ textVersion: PLAIN_TEXT_VERSION, ...(patientId && { patientId }) })
+  await recordExport(vault, { kind: 'plain', textVersion: PLAIN_TEXT_VERSION, ...(patientId && { patientId }) })
   downloadText(`kinotest-${today()}-sen-cifrar.json`, toExportText(patients), 'application/json')
   return unreadable
 }

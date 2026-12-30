@@ -79,9 +79,12 @@ export const updateEncryptedSessionSchema = z.object({
   version: z.int().min(1),
 })
 
-/** Recorded before an export without a password: the version of the reminder shown and whose data (none = everyone's). */
-export const plainExportSchema = z.object({ textVersion: z.int().min(1), patientId: vaultIdSchema.optional() })
-export type PlainExportInput = z.input<typeof plainExportSchema>
+/** An export to record. Without a password: the version of the reminder shown and whose data (none = everyone's). */
+export const exportRecordSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('protected') }),
+  z.object({ kind: z.literal('plain'), textVersion: z.int().min(1), patientId: vaultIdSchema.optional() }),
+])
+export type ExportRecordInput = z.infer<typeof exportRecordSchema>
 
 /** Header with the `generation` of the key the app holds: without it, or with an old one, the API answers 412. */
 export const VAULT_GENERATION_HEADER = 'X-Vault-Generation'

@@ -96,18 +96,20 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - os datos vellos quedan apartados 30 días, cifrados, e recupéranse se aparece o contrasinal ou o código de antes.
 
 ## Avisos e calidade do contrasinal
-Propostas para o futuro (30-12-2026): rexistrar todas as exportacións, comprobar o código dúas veces ao ano,
-ofrecer unha copia tras un mes sen exportación completa e avaliar a calidade do contrasinal en vez da lonxitude.
+Decidido (30-12-2026): rexistrar todas as exportacións (**feito**), comprobar o código dúas veces ao ano, ofrecer unha
+copia tras un mes sen exportación completa e avaliar a calidade do contrasinal en vez da lonxitude.
 
-Matices **por decidir**:
-- **Rexistro:** gardar a `generation`, para que as copias de antes de empezar desde cero non conten. Se falla o rexistro
+Matices:
+- **Rexistro (feito):** gardar a `generation`, para que as copias de antes de empezar desde cero non conten. Se falla o rexistro
   dunha exportación con contrasinal, exportar igual. O rexistro di que se xerou o ficheiro, non que se conserve.
 - **Avisos:** un só á vez, primeiro o do código, e nunca no medio dunha sesión. As datas, no servidor, para que valgan en
   todos os dispositivos. Saltar as primeiras veces cun botón e pedir a palabra só a partir da terceira.
 - **Copia:** avisar só se hai pacientes e cambios desde a última exportación completa.
-- **Contrasinal da conta:** manter un mínimo baixo (8 caracteres) que non se poida saltar. Non gardar no servidor que
-  alguén aceptou un contrasinal feble: sería unha lista de contas fáciles de atacar.
-- **Contrasinal dun ficheiro exportado:** non deixar aceptar un feble, porque o ficheiro pódese atacar sen límite.
+- **Contrasinal:** mínimo de 6 caracteres, que non se pode saltar; por riba, avalíase a calidade e un feble acéptase
+  tecleando unha palabra ao chou. Non gardar no servidor que alguén aceptou un
+  contrasinal feble: sería unha lista de contas fáciles de atacar.
+- **Contrasinal dun ficheiro exportado:** os mesmos requisitos ca o da conta. Como tamén se pode exportar sen cifrar,
+  esixir máis aquí non tería sentido.
 
 ## Inscrición: tres preguntas
 Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación curta** que enumera o necesario para acceder aos datos
@@ -131,8 +133,7 @@ da tarefa «Datos de saúde» de `docs/todo.md`.
 
 - **Con contrasinal (a opción que se ofrece primeiro):** sempre a **conta completa**. O ficheiro cífrase cunha chave
   sacada **do contrasinal da exportación** con Argon2id (parámetros altos), non coa `MK`: así ábrese en calquera conta.
-  Como quen teña o ficheiro pode probar contrasinais sen límite, esíxese un contrasinal forte (lonxitude mínima e
-  comprobación de fortaleza).
+  O contrasinal ten os mesmos requisitos ca o da conta (ver «Avisos e calidade do contrasinal»).
 - **Sen cifrar (botón «Exportar sen cifrar»):**
   1. un diálogo lémbralle as súas obrigas como responsable dos datos dos seus pacientes e invítaa a usalo só de
      xeito excepcional;
@@ -141,7 +142,7 @@ da tarefa «Datos de saúde» de `docs/todo.md`.
   3. despois elixe exportar a **conta completa** ou os datos **dunha persoa**.
 
   O servidor rexistra a data, a versión do texto do diálogo e o alcance (conta ou o `id` do paciente), sen datos de
-  saúde: serve para demostrar a dilixencia.
+  saúde: serve para demostrar a dilixencia. Das exportacións con contrasinal garda só a data.
 - **Formato:** JSON estruturado e pensado tamén para lelo unha persoa: con sangría, claves con nomes claros, datas
   lexibles e as notas en Markdown tal cal. Leva `formatVersion` e os `id` de orixe. O ficheiro con contrasinal leva o
   mesmo JSON cifrado, cunha cabeceira cos parámetros de Argon2id.

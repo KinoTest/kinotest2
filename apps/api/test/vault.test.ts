@@ -207,22 +207,30 @@ describe('vault: sessions', () => {
   })
 })
 
-describe('vault: exports without a password', () => {
-  const url = '/api/me/vault/plain-exports'
+describe('vault: exports', () => {
+  const url = '/api/me/vault/exports'
 
-  it('records the reminder and the scope, and only for own patients', async () => {
+  it('records the kind, the reminder and the scope, and only for own patients', async () => {
     const t1 = await withVault(1)
     const t2 = await withVault(2)
-    const id = randomUUID()
-    await api().post('/api/me/vault/patients').set(t1).send({ id, data: sealed() }).expect(201)
-    await api().post(url).send({ textVersion: 1 }).expect(401)
+    const generation = t1['X-Vault-Generation']
+    const patientId = randomUUID()
+    await api().post('/api/me/vault/patients').set(t1).send({ id: patientId, data: sealed() }).expect(201)
+    await api().post(url).send({ kind: 'protected' }).expect(401)
     await api().post(url).set(t1).send({}).expect(400)
-    await api().post(url).set(t2).send({ textVersion: 1, patientId: id }).expect(404)
-    await api().post(url).set(t1).send({ textVersion: 1, patientId: id }).expect(204)
-    await api().post(url).set(t1).send({ textVersion: 1 }).expect(204)
-    await api().delete(`/api/me/vault/patients/${id}`).set(t1).expect(204)
-    const rows = await prisma.plainExport.findMany({ orderBy: { createdAt: 'asc' } })
-    expect(rows.map((r) => r.patientId)).toEqual([id, null]) // outlives the patient
+    await api().post(url).set(t1).send({ kind: 'plain' }).expect(400) // without a password, the reminder is a must
+    await api().post(url).set(t2).send({ kind: 'plain', textVersion: 1, patientId }).expect(404)
+    await api().post(url).set(t1).send({ kind: 'plain', textVersion: 1, patientId }).expect(204)
+    await api().post(url).set(t1).send({ kind: 'plain', textVersion: 1 }).expect(204)
+    await api().post(url).set(t1).send({ kind: 'protected' }).expect(204)
+    await api().post(url).set({ ...t1, 'X-Vault-Generation': randomUUID() }).send({ kind: 'protected' }).expect(412)
+    await api().delete(`/api/me/vault/patients/${patientId}`).set(t1).expect(204)
+    const rows = await prisma.accountExport.findMany({ orderBy: { createdAt: 'asc' } })
+    expect(rows).toEqual([
+      expect.objectContaining({ kind: 'plain', textVersion: 1, patientId, generation }), // outlives the patient
+      expect.objectContaining({ kind: 'plain', textVersion: 1, patientId: null, generation }),
+      expect.objectContaining({ kind: 'protected', textVersion: null, patientId: null, generation }),
+    ])
   })
 })
 

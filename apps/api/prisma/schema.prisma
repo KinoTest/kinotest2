@@ -27,7 +27,7 @@ model User {
   assignmentsMade TherapyAssignment[] @relation("AssignedBy")
   vault           Vault?
   vaultPatients   VaultPatient[]
-  plainExports    PlainExport[]
+  exports         AccountExport[]
   vaultArchives   VaultArchive[]
   vaultResets     VaultResetToken[]
 }
@@ -170,17 +170,24 @@ model VaultSession {
   @@index([patientId, date])
 }
 
-// An export without a password that the therapist asked for, after reading the reminder of their duties.
-// `patientId` null = the whole account. Not a relation: the record outlives the patient.
-model PlainExport {
-  id          String   @id @default(uuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  textVersion Int // version of the reminder shown
-  patientId   String?
-  createdAt   DateTime @default(now())
+enum ExportKind {
+  protected // with a password: always the whole account
+  plain // without one, after reading the reminder of their duties
+}
 
-  @@index([userId])
+// An export the therapist made: when, how and whose data, never what. The app reports it: the file was generated, not
+// that it is still kept. `patientId` null = the whole account; not a relation: the record outlives the patient.
+model AccountExport {
+  id          String     @id @default(uuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generation  String // of the vault it came from: a copy from before starting over is not a copy of the current data
+  kind        ExportKind
+  textVersion Int? // plain: version of the reminder shown
+  patientId   String?
+  createdAt   DateTime   @default(now())
+
+  @@index([userId, generation, createdAt])
 }
 
 // What a therapist who lost their keys had before starting over: the encrypted patients and the wrapped copies of
