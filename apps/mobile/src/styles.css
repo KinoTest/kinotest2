@@ -326,3 +326,9 @@ ion-item.selected h2 {
 .vault-list li + li {
   margin-top: 6px;
 }
+/* The same panels, inside a page (pages/Transfer.tsx). */
+.transfer {
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}

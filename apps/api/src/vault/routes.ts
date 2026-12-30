@@ -4,6 +4,7 @@ import {
   hasRequiredWraps,
   keyWrapKinds,
   keyWrapSchema,
+  plainExportSchema,
   updateEncryptedPatientSchema,
   updateEncryptedSessionSchema,
   vaultSetupSchema,
@@ -87,6 +88,15 @@ vaultRouter.delete('/wraps/:kind{/:ref}', async (req: Request<{ kind: string; re
 // The periodic check: the app has just opened the recovery copy with the key the therapist typed.
 vaultRouter.post('/recovery-check', async (_req, res) => {
   if (!(await repo.recoveryChecked(getAuth(res).userId))) return void conflict(res, 'O cifrado aínda non está configurado')
+  res.status(204).end()
+})
+
+// An export without a password is made in the app; here only when, which reminder was shown and whose data.
+vaultRouter.post('/plain-exports', validate(plainExportSchema), async (req, res) => {
+  const userId = getAuth(res).userId
+  const { textVersion, patientId } = req.body
+  if (patientId && !(await repo.getPatient(userId, patientId))) return void notFound(res)
+  await repo.recordPlainExport(userId, textVersion, patientId)
   res.status(204).end()
 })
 

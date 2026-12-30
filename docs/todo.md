@@ -3,7 +3,8 @@
 Só tarefas pendentes. Ao rematar unha, bórrase de aquí e, se deixa unha decisión relevante, anótase en
 `docs/decisions.md`.
 
-**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é exportar e importar.
+**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é poder empezar de novo cunha copia
+tras perder as claves.
 
 **Despois:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
 Primeiro a PWA, fase 1, e o login nunha PWA instalada (sección «PWA»); en paralelo, refacer o plan de merca para a
@@ -72,8 +73,9 @@ esta sección.
   palabra de confirmación).
 - [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
   a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
-- [ ] App: exportar e importar (fase 5 do plan), **antes de ter usuarios reais**: a configuración inicial xa di que, sen
-  contrasinal nin código, os datos só se recuperan «se gardaches unha copia», e aínda non hai como facela.
+- [ ] App: quen perda o contrasinal e o código pero conserve o correo non pode importar a súa copia na mesma conta: o
+  cifrado só se configura unha vez. Precisa «empezar de novo» (borra os datos que xa ninguén pode abrir e volve
+  configurar), con confirmación clara. Ata entón, só pode importala noutra conta. Antes de ter usuarios reais.
 - [ ] App: comprobación periódica do código de recuperación e xerar un código novo (fase 2 do plan).
 - [ ] Railway: engadir `/packages/crypto/**` e `/packages/ui/**` aos *Watch Paths* da app, e `/packages/ui/**` aos do
   panel (comprobar no panel de Railway): se non, un cambio só neses paquetes non os desprega.
