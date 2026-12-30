@@ -26,7 +26,7 @@ const WORD = 'empezar'
 const POLL_MS = 4000
 
 /**
- * Starting over, for whoever lost the password and the recovery key (docs/plan-cifrado.md, «Empezar de novo»). No
+ * Starting over, for whoever lost the password and the recovery key (docs/plan-cifrado.md, «Empezar desde cero»). No
  * hurry: first look for the key or a device still open, then check the copy, and only then ask for the link that
  * confirms it. Nothing changes until that link is opened (pages/VaultResetConfirm.tsx).
  */
@@ -116,9 +116,9 @@ export default function VaultReset({ generation, onBack, onReset }: Props) {
             datos péchanse aos poucos minutos sen uso.
           </li>
         </ul>
-        <p>Se non atopas nada, podes empezar de novo cun contrasinal e un código novos.</p>
+        <p>Se non atopas nada, podes empezar desde cero cun contrasinal e un código novos.</p>
         <IonButton expand="block" onClick={() => go({ name: 'copy' })}>
-          Empezar de novo
+          Empezar desde cero
         </IonButton>
       </>
     )
@@ -147,7 +147,7 @@ export default function VaultReset({ generation, onBack, onReset }: Props) {
         <h2>A copia funciona</h2>
         <p>
           Ten {patientsText(step.patients.length)} e {sessionsText(sessions)}. Gárdaa ben, co seu contrasinal: poderás
-          importala despois de empezar de novo.
+          importala despois de empezar desde cero.
         </p>
         <IonButton expand="block" onClick={() => go({ name: 'confirm', hasCopy: true })}>
           Seguinte
@@ -162,7 +162,7 @@ export default function VaultReset({ generation, onBack, onReset }: Props) {
           if (typed.trim().toLowerCase() === WORD && !busy) void send()
         }}
       >
-        <h2>Empezar de novo</h2>
+        <h2>Empezar desde cero</h2>
         <p>
           {step.hasCopy
             ? 'A lista de pacientes quedará baleira ata que importes a copia.'

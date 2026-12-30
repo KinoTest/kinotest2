@@ -3,8 +3,8 @@
 Só tarefas pendentes. Ao rematar unha, bórrase de aquí e, se deixa unha decisión relevante, anótase en
 `docs/decisions.md`.
 
-**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é a comprobación periódica do
-código de recuperación.
+**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é rexistrar todas as exportacións e
+a comprobación periódica do código de recuperación.
 
 **Despois:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
 Primeiro a PWA, fase 1, e o login nunha PWA instalada (sección «PWA»); en paralelo, refacer o plan de merca para a
@@ -73,7 +73,16 @@ esta sección.
   palabra de confirmación).
 - [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
   a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
-- [ ] App: comprobación periódica do código de recuperación e xerar un código novo (fase 2 do plan).
+- [ ] Rexistrar tamén as exportacións con contrasinal (data, tipo e alcance), non só as que van sen cifrar. Fai falta
+  para o aviso da copia.
+- [ ] App: comprobación do código de recuperación dúas veces ao ano e xerar un código novo (fase 2 do plan). Para
+  saltala, teclear unha palabra ao chou dunha lista; lémbrase cada semana ata facela.
+- [ ] App: se pasa un mes sen unha exportación completa, ofrecer facer unha copia. Sáltase e lémbrase igual ca a
+  comprobación do código.
+- [ ] App: no canto de esixir unha lonxitude mínima do contrasinal, avaliar a súa calidade ao establecelo. Para aceptar
+  un feble, teclear unha palabra ao chou dunha lista.
+- [ ] Decidir os matices destas catro propostas (`docs/plan-cifrado.md`, «Avisos e calidade do contrasinal») antes de
+  implementalas.
 - [ ] Railway: engadir `/packages/crypto/**` e `/packages/ui/**` aos *Watch Paths* da app, e `/packages/ui/**` aos do
   panel (comprobar no panel de Railway): se non, un cambio só neses paquetes non os desprega.
 - [ ] Condicións de uso: só o terapeuta pode abrir os seus datos; sen as súas claves só se recuperan se gardou unha copia;

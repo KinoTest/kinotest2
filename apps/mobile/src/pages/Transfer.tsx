@@ -142,7 +142,7 @@ function TransferContent() {
     body = (
       <VaultKeyForm
         title="Escribe o contrasinal anterior"
-        text="É o que usabas para ver os datos dos teus pacientes antes de empezar de novo."
+        text="É o que usabas para ver os datos dos teus pacientes antes de empezar desde cero."
         label="Contrasinal anterior"
         submitLabel="Abrir"
         hasPassphrase={hasPassphrase(step.archive)}
@@ -316,7 +316,7 @@ function Menu({ busy, onProtected, onPlain, onFile, onArchive }: MenuProps) {
         <section key={a.id}>
           <h2>Datos anteriores</h2>
           <p>
-            Empezaches de novo o {new Date(a.archivedAt).toLocaleDateString()}. Gardamos os datos de antes, cifrados, ata o{' '}
+            Empezaches desde cero o {new Date(a.archivedAt).toLocaleDateString()}. Gardamos os datos de antes, cifrados, ata o{' '}
             {new Date(a.expiresAt).toLocaleDateString()}. Se atopaches o contrasinal ou o código que tiñas, podes
             recuperalos.
           </p>

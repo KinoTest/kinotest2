@@ -251,7 +251,7 @@ describe('vault: starting over', () => {
     await confirm('x'.repeat(43)).expect(401)
     await api().post('/api/auth/verify').send({ token }).expect(401) // not a link to sign in
     expect((await confirm(token).expect(200)).body).toEqual({ archived: false })
-    expect(outbox.at(-1)!.subject).toContain('Empezaches de novo')
+    expect(outbox.at(-1)!.subject).toContain('Empezaches desde cero')
     expect((await api().get('/api/me/vault').set(auth)).body).toEqual({ setup: false })
     await confirm(token).expect(401)
   })

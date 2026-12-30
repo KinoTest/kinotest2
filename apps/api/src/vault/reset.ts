@@ -32,9 +32,9 @@ export async function requestReset(userId: string): Promise<'sent' | 'not-set-up
   const url = `${env.APP_URL}/vault/reset?token=${token}`
   await mailer.send({
     to: email,
-    subject: 'Confirma que queres empezar de novo en Kinotest',
-    text: `Pediches empezar de novo porque perdeches o contrasinal dos datos dos teus pacientes e o código de recuperación. Os pacientes e as sesións que tes agora deixarán de verse.\n\nPara confirmalo, abre esta ligazón (caduca en 15 minutos):\n${url}\n\nSe non o pediches ti, non a abras: os teus datos seguen igual. Alguén puido usar a túa conta nun dispositivo coa sesión aberta.`,
-    html: `<p>Pediches empezar de novo porque perdeches o contrasinal dos datos dos teus pacientes e o código de recuperación. Os pacientes e as sesións que tes agora deixarán de verse.</p><p>Para confirmalo, abre esta ligazón (caduca en 15 minutos):</p><p><a href="${url}">Empezar de novo</a></p><p>Se non o pediches ti, non a abras: os teus datos seguen igual. Alguén puido usar a túa conta nun dispositivo coa sesión aberta.</p>`,
+    subject: 'Confirma que queres empezar desde cero en Kinotest',
+    text: `Pediches empezar desde cero porque perdeches o contrasinal dos datos dos teus pacientes e o código de recuperación. Os pacientes e as sesións que tes agora deixarán de verse.\n\nPara confirmalo, abre esta ligazón (caduca en 15 minutos):\n${url}\n\nSe non o pediches ti, non a abras: os teus datos seguen igual. Alguén puido usar a túa conta nun dispositivo coa sesión aberta.`,
+    html: `<p>Pediches empezar desde cero porque perdeches o contrasinal dos datos dos teus pacientes e o código de recuperación. Os pacientes e as sesións que tes agora deixarán de verse.</p><p>Para confirmalo, abre esta ligazón (caduca en 15 minutos):</p><p><a href="${url}">Empezar desde cero</a></p><p>Se non o pediches ti, non a abras: os teus datos seguen igual. Alguén puido usar a túa conta nun dispositivo coa sesión aberta.</p>`,
   })
   return 'sent'
 }
@@ -45,7 +45,7 @@ async function notifyReset(to: string, archived: boolean): Promise<void> {
     : 'Non había pacientes gardados.'
   await mailer.send({
     to,
-    subject: 'Empezaches de novo en Kinotest',
+    subject: 'Empezaches desde cero en Kinotest',
     text: `Os datos dos teus pacientes quedaron baleiros para que poidas configurar un contrasinal novo.\n\n${kept}`,
     html: `<p>Os datos dos teus pacientes quedaron baleiros para que poidas configurar un contrasinal novo.</p><p>${kept}</p>`,
   })

@@ -46,7 +46,7 @@ export default function VaultResetConfirm() {
         <div className="vault-panel transfer">
           {done ? (
             <>
-              <h2>Xa podes empezar de novo</h2>
+              <h2>Xa podes empezar desde cero</h2>
               <p>Volve á pantalla onde o pediches, ou continúa aquí, e crea o contrasinal novo.</p>
               <IonButton expand="block" onClick={() => router.push('/patients', 'root', 'replace')}>
                 Continuar aquí
@@ -54,7 +54,7 @@ export default function VaultResetConfirm() {
             </>
           ) : (
             <>
-              <h2>Empezar de novo</h2>
+              <h2>Empezar desde cero</h2>
               <p>
                 A lista de pacientes quedará baleira e poderás crear un contrasinal e un código novos. Gardaremos os datos de
                 agora, cifrados, durante 30 días.
@@ -66,7 +66,7 @@ export default function VaultResetConfirm() {
                 </IonText>
               )}
               <IonButton expand="block" color="danger" disabled={!token || busy} onClick={() => void confirm()}>
-                {busy ? <IonSpinner name="crescent" /> : 'Empezar de novo'}
+                {busy ? <IonSpinner name="crescent" /> : 'Empezar desde cero'}
               </IonButton>
             </>
           )}
