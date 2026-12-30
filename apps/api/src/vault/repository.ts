@@ -1,4 +1,4 @@
-import type { KeyWrapKind } from '@kinotest/shared'
+import type { ExportRecordInput, KeyWrapKind } from '@kinotest/shared'
 import { Prisma } from '../../generated/prisma/client'
 import { prisma } from '../db.ts'
 
@@ -91,8 +91,8 @@ export const vaultRepository = {
     return count > 0
   },
 
-  recordPlainExport: (userId: string, textVersion: number, patientId?: string) =>
-    prisma.plainExport.create({ data: { userId, textVersion, patientId: patientId ?? null } }),
+  recordExport: (userId: string, generation: string, input: ExportRecordInput) =>
+    prisma.accountExport.create({ data: { userId, generation, ...input } }),
 
   // --- Starting over ---
   countRecentResetTokens: (userId: string, since: Date) =>

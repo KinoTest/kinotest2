@@ -1,14 +1,15 @@
 import {
+  exportRecordSchema,
   createEncryptedPatientSchema,
   createEncryptedSessionSchema,
   hasRequiredWraps,
   keyWrapKinds,
   keyWrapSchema,
   VAULT_GENERATION_HEADER,
-  plainExportSchema,
   updateEncryptedPatientSchema,
   updateEncryptedSessionSchema,
   vaultSetupSchema,
+  type ExportRecordInput,
   type KeyWrapKind,
   type StoredWrap,
   type VaultState,
@@ -47,7 +48,7 @@ async function requireGeneration(req: Request, res: Response, next: NextFunction
   next()
 }
 // Everything that uses the key the app holds. The paths left out: the state, the setup, starting over and archives.
-vaultRouter.use(['/wraps', '/recovery-check', '/plain-exports', '/patients'], requireGeneration)
+vaultRouter.use(['/wraps', '/recovery-check', '/exports', '/patients'], requireGeneration)
 
 // --- Keys ---
 
@@ -137,12 +138,13 @@ vaultRouter.post('/recovery-check', async (_req, res) => {
   res.status(204).end()
 })
 
-// An export without a password is made in the app; here only when, which reminder was shown and whose data.
-vaultRouter.post('/plain-exports', validate(plainExportSchema), async (req, res) => {
+// Exports are made in the app; here only when, with a password or not (and then which reminder was shown) and whose data.
+vaultRouter.post('/exports', validate(exportRecordSchema), async (req, res) => {
   const userId = getAuth(res).userId
-  const { textVersion, patientId } = req.body
-  if (patientId && !(await repo.getPatient(userId, patientId))) return void notFound(res)
-  await repo.recordPlainExport(userId, textVersion, patientId)
+  const input: ExportRecordInput = req.body
+  if (input.kind === 'plain' && input.patientId && !(await repo.getPatient(userId, input.patientId)))
+    return void notFound(res)
+  await repo.recordExport(userId, generationOf(req), input)
   res.status(204).end()
 })
 
