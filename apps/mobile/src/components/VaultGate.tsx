@@ -98,7 +98,7 @@ export default function VaultGate() {
       </div>
     )
   else if (!load.state.setup) body = <VaultSetup onDone={() => setAttempt((n) => n + 1)} />
-  else body = <VaultUnlock state={load.state} />
+  else body = <VaultUnlock key={load.state.generation} state={load.state} onReset={() => setAttempt((n) => n + 1)} />
 
   return (
     <div className="vault-gate" style={{ bottom }} role="dialog" aria-modal="true" aria-label="Datos protexidos dos pacientes">

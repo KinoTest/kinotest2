@@ -4,17 +4,20 @@ import {
   hasRequiredWraps,
   keyWrapKinds,
   keyWrapSchema,
+  VAULT_GENERATION_HEADER,
   plainExportSchema,
   updateEncryptedPatientSchema,
   updateEncryptedSessionSchema,
   vaultSetupSchema,
   type KeyWrapKind,
+  type StoredWrap,
   type VaultState,
 } from '@kinotest/shared'
-import { Router, type Request, type Response } from 'express'
+import { Router, type NextFunction, type Request, type Response } from 'express'
 import { getAuth } from '../auth/middleware.ts'
 import { validate } from '../middleware.ts'
 import { isConflict, vaultRepository as repo, type Versioned } from './repository.ts'
+import { requestReset } from './reset.ts'
 
 /**
  * End-to-end encrypted patients and sessions, and the wrapped copies of the master key (docs/plan-cifrado.md).
@@ -32,16 +35,39 @@ function sendVersioned(res: Response, result: Versioned<unknown>) {
   res.json(result.value)
 }
 
+// The keys were replaced (the therapist started over): what the app holds no longer belongs here. Not a 409: that is
+// for a record changed on another device, which the app can solve.
+const staleVault = (res: Response) =>
+  res.status(412).json({ error: 'O contrasinal destes datos cambiou: recarga a aplicación' })
+
+const generationOf = (req: Request) => req.get(VAULT_GENERATION_HEADER) ?? ''
+
+async function requireGeneration(req: Request, res: Response, next: NextFunction) {
+  if (!(await repo.isCurrent(getAuth(res).userId, generationOf(req)))) return void staleVault(res)
+  next()
+}
+// Everything that uses the key the app holds. The paths left out: the state, the setup, starting over and archives.
+vaultRouter.use(['/wraps', '/recovery-check', '/plain-exports', '/patients'], requireGeneration)
+
 // --- Keys ---
 
 vaultRouter.get('/', async (_req, res) => {
-  const vault = await repo.getVault(getAuth(res).userId)
+  const { userId } = getAuth(res)
+  const vault = await repo.getVault(userId)
+  const archives = vault ? await repo.listArchives(userId, new Date()) : []
   const state: VaultState = vault
     ? {
         setup: true,
+        generation: vault.generation,
         quizVersion: vault.quizVersion,
         recoveryCheckedAt: vault.recoveryCheckedAt.toISOString(),
         wraps: vault.wraps.map((w) => ({ ...w, createdAt: w.createdAt.toISOString() })),
+        archives: archives.map((a) => ({
+          id: a.id,
+          archivedAt: a.archivedAt.toISOString(),
+          expiresAt: a.expiresAt.toISOString(),
+          wraps: a.wraps as StoredWrap[],
+        })),
       }
     : { setup: false }
   res.json(state)
@@ -53,20 +79,40 @@ vaultRouter.post('/setup', validate(vaultSetupSchema), async (req, res) => {
   const keys = wraps.map((w: { kind: string; ref: string }) => `${w.kind}/${w.ref}`)
   if (new Set(keys).size !== keys.length) return void res.status(400).json({ error: 'Copias repetidas' })
   try {
-    await repo.createVault(getAuth(res).userId, quizVersion, wraps)
+    const { generation } = await repo.createVault(getAuth(res).userId, quizVersion, wraps)
+    res.status(201).json({ generation })
   } catch (err) {
     if (isConflict(err)) return void conflict(res, 'O cifrado xa está configurado')
     throw err
   }
-  res.status(201).end()
 })
+
+// Starting over, for whoever lost the password and the recovery key: a link by email confirms it (see reset.ts).
+vaultRouter.post('/reset', async (_req, res) => {
+  const result = await requestReset(getAuth(res).userId)
+  if (result === 'not-set-up') return void conflict(res, 'O cifrado aínda non está configurado')
+  if (result === 'too-many') return void res.status(429).json({ error: 'Pediches varias ligazóns seguidas. Agarda uns minutos' })
+  res.status(202).json({ ok: true })
+})
+
+// What there was before starting over: read only, and still encrypted with the old key.
+vaultRouter.get('/archives/:id/patients', async (req: Request<{ id: string }>, res) => {
+  const patients = await repo.archivedPatients(getAuth(res).userId, req.params.id, new Date())
+  if (!patients) return void notFound(res)
+  res.json(patients)
+})
+
+vaultRouter.get(
+  '/archives/:id/patients/:patientId/sessions',
+  async (req: Request<{ id: string; patientId: string }>, res) => {
+    res.json(await repo.archivedSessions(getAuth(res).userId, req.params.id, req.params.patientId, new Date()))
+  },
+)
 
 // Adds or replaces one wrapped copy (same kind and ref). A new recovery key replaces the old one.
 // TODO(plan-cifrado): require a proof of holding the master key, so a stolen access token cannot change the copies.
 vaultRouter.put('/wraps', validate(keyWrapSchema), async (req, res) => {
-  const userId = getAuth(res).userId
-  if (!(await repo.getVault(userId))) return void conflict(res, 'O cifrado aínda non está configurado')
-  await repo.putWrap(userId, req.body)
+  if (!(await repo.putWrap(getAuth(res).userId, generationOf(req), req.body))) return void staleVault(res)
   res.status(204).end()
 })
 
@@ -108,7 +154,9 @@ vaultRouter.get('/patients', async (_req, res) => {
 
 vaultRouter.post('/patients', validate(createEncryptedPatientSchema), async (req, res) => {
   try {
-    res.status(201).json(await repo.createPatient(getAuth(res).userId, req.body.id, req.body.data))
+    const patient = await repo.createPatient(getAuth(res).userId, generationOf(req), req.body.id, req.body.data)
+    if (!patient) return void staleVault(res)
+    res.status(201).json(patient)
   } catch (err) {
     if (isConflict(err)) return void conflict(res, 'Ese id xa existe')
     throw err

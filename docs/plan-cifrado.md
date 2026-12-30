@@ -86,6 +86,14 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
     desbloqueo activas, suxerindo engadir unha passkey ou frase de paso se só ten o PIN.
 - O mesmo aviso aparece ao configurar o cifrado e nas condicións de uso.
 
+## Empezar de novo
+**Feito** (ver `docs/decisions.md`). Para quen perdeu o contrasinal e o código pero segue entrando co correo:
+- botón «Tampouco teño o código» na pantalla do código de recuperación;
+- sen présa: buscar o código ou un dispositivo cos datos aínda abertos (e exportalos alí), e comprobar a copia;
+- confirmar cunha palabra e cunha ligazón ao correo; aviso por correo ao rematar;
+- configurar o cifrado outra vez e importar a copia na mesma conta;
+- os datos vellos quedan apartados 30 días, cifrados, e recupéranse se aparece o contrasinal ou o código de antes.
+
 ## Inscrición: tres preguntas
 Ao entrar por primeira vez na sección Pacientes, despois dunha **explicación curta** que enumera o necesario para acceder aos datos
 (correo, contrasinal e código de recuperación). Unha pregunta

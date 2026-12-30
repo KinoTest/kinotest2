@@ -1,13 +1,31 @@
 import type { KeyWrapInput, VaultState } from '@kinotest/shared'
+import { API_URL } from './api.ts'
 import { apiJson } from './http.ts'
+import { ApiError } from './session.ts'
+import { vaultJson } from './vaultHttp.ts'
 
 export * from './vaultCrypto.ts'
 
 export const getVaultState = (): Promise<VaultState> => apiJson<VaultState>('/api/me/vault')
 
-/** Adds or replaces one wrapped copy (e.g. the new passphrase after using the recovery key). */
-export const putWrap = (wrap: KeyWrapInput): Promise<void> => apiJson<void>('/api/me/vault/wraps', { method: 'PUT', body: wrap })
+/** Adds or replaces one wrapped copy of the key of `vault` (e.g. a new passphrase). */
+export const putWrap = (vault: { generation: string }, wrap: KeyWrapInput): Promise<void> =>
+  vaultJson<void>(vault, '/wraps', { method: 'PUT', body: wrap })
 
-/** First setup, step 2: once the recovery key is confirmed. */
-export const saveSetup = (wraps: KeyWrapInput[], quizVersion: number): Promise<void> =>
-  apiJson<void>('/api/me/vault/setup', { method: 'POST', body: { wraps, quizVersion } })
+/** First setup, step 2: once the recovery key is confirmed. Returns which setup the key belongs to. */
+export const saveSetup = (wraps: KeyWrapInput[], quizVersion: number): Promise<{ generation: string }> =>
+  apiJson<{ generation: string }>('/api/me/vault/setup', { method: 'POST', body: { wraps, quizVersion } })
+
+/** Starting over, step 1: the API emails the link that confirms it. */
+export const requestReset = (): Promise<void> => apiJson<void>('/api/me/vault/reset', { method: 'POST' })
+
+/** Starting over, step 2: without a session, because the link may be opened in another browser. */
+export async function confirmReset(token: string): Promise<{ archived: boolean }> {
+  const res = await fetch(`${API_URL}/api/vault-reset/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  })
+  if (!res.ok) throw new ApiError(res.status, 'Erro')
+  return (await res.json()) as { archived: boolean }
+}

@@ -19,6 +19,7 @@ import {
   type MasterKey,
 } from '@kinotest/crypto'
 import type { KeyWrapInput, VaultState } from '@kinotest/shared'
+import type { OpenVault } from './vaultKey.ts'
 
 /** Minimum length of the passphrase. Several words are easier to remember than a short password with symbols. */
 export const MIN_PASSPHRASE = 12
@@ -32,6 +33,8 @@ export function isTooSimple(passphrase: string): boolean {
 }
 
 export type SetupState = Extract<VaultState, { setup: true }>
+/** Where the wrapped copies are: the current vault, or what was set aside when starting over. */
+type WithWraps = Pick<SetupState, 'wraps'>
 
 /** A wrapped copy of the raw master key for a passphrase (shown to users as «contrasinal»), with a new salt. */
 export async function passphraseWrap(
@@ -67,24 +70,24 @@ export async function prepareSetup(
   }
 }
 
-const wrapOf = (state: SetupState, kind: 'passphrase' | 'recovery') => {
+const wrapOf = (state: WithWraps, kind: 'passphrase' | 'recovery') => {
   const w = state.wraps.find((x) => x.kind === kind)
   if (!w) throw new Error(`Sen copia «${kind}»`)
   return w
 }
 
 /** The raw master key, to wrap it again with a new passphrase. The caller wipes it. Throws CryptoError `decrypt` if wrong. */
-export async function openWithPassphrase(state: SetupState, passphrase: string): Promise<Bytes> {
+export async function openWithPassphrase(state: WithWraps, passphrase: string): Promise<Bytes> {
   const w = wrapOf(state, 'passphrase')
   const kek = await kekFromPassphrase(passphrase, fromBase64url(w.salt ?? ''), w.params as Argon2Params)
   return unwrapMasterKey(w.wrapped, kek, 'passphrase')
 }
 
 /** Throws CryptoError `decrypt` if the passphrase is wrong. */
-export async function unlockWithPassphrase(state: SetupState, passphrase: string): Promise<MasterKey> {
+export async function unlockWithPassphrase(state: SetupState, passphrase: string): Promise<OpenVault> {
   const raw = await openWithPassphrase(state, passphrase)
   try {
-    return await importMasterKey(raw)
+    return { ...(await importMasterKey(raw)), generation: state.generation }
   } finally {
     wipe(raw)
   }
@@ -94,7 +97,7 @@ export async function unlockWithPassphrase(state: SetupState, passphrase: string
  * The raw master key, opened with the recovery key: the app then asks for a new passphrase (passphraseWrap) before
  * unlocking. The caller wipes it. Throws CryptoError `format` / `checksum` (mistyped) or `decrypt` (another key).
  */
-export async function openWithRecoveryKey(state: SetupState, text: string): Promise<Bytes> {
+export async function openWithRecoveryKey(state: WithWraps, text: string): Promise<Bytes> {
   const bytes = await parseRecoveryKey(text)
   try {
     return await unwrapMasterKey(wrapOf(state, 'recovery').wrapped, await kekFromRecoveryKey(bytes), 'recovery')
@@ -105,4 +108,4 @@ export async function openWithRecoveryKey(state: SetupState, text: string): Prom
 
 export { importMasterKey, wipe }
 
-export const hasPassphrase = (state: SetupState): boolean => state.wraps.some((w) => w.kind === 'passphrase')
+export const hasPassphrase = (state: WithWraps): boolean => state.wraps.some((w) => w.kind === 'passphrase')

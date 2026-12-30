@@ -4,7 +4,7 @@ import { clearDrafts, dropDraft, hasDrafts, keepDraft, readDraft } from './draft
 import { ConflictError, mergePatch, openPatient, openSession, saveWithMerge, sealPatient, sealSession } from './records.ts'
 import { lockVault, unlockVault } from './vaultKey.ts'
 
-const newKey = () => importMasterKey(generateMasterKeyBytes())
+const newKey = async () => ({ ...(await importMasterKey(generateMasterKeyBytes())), generation: 'g1' })
 
 describe('encrypted records', () => {
   it('a patient and a session come back as they were', async () => {

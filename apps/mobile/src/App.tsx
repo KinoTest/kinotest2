@@ -6,6 +6,7 @@ import MainTabs from './components/MainTabs.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
 import VaultGate from './components/VaultGate.tsx'
 import Login from './pages/Login.tsx'
+import VaultResetConfirm from './pages/VaultResetConfirm.tsx'
 import Verify from './pages/Verify.tsx'
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
         <IonRouterOutlet>
           <Route path="/login" element={<Login />} />
           <Route path="/auth/verify" element={<Verify />} />
+          <Route path="/vault/reset" element={<VaultResetConfirm />} />
           <Route
             path="/*"
             element={

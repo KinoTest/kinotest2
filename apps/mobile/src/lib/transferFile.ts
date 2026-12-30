@@ -85,12 +85,13 @@ export function parseExportText(text: string): TransferPatient[] {
 }
 
 /**
- * The id of an imported record: always the same for an account and an original id, so importing a file again (or
+ * The id of an imported record: always the same for one setup of the encryption and an original id, so importing a file again (or
  * going on with an import that was cut) finds what is already there. It cannot be the original one, which may still
- * be in use in the account the file came from (ids are unique across accounts).
+ * be in use in the account the file came from (ids are unique across accounts), nor depend on the account alone: after
+ * starting over, the records set aside keep their ids for a while.
  */
-export async function importedId(userId: string, type: 'patient' | 'session', originId: string): Promise<string> {
-  const text = JSON.stringify(['kinotest/import/v1', userId, type, originId])
+export async function importedId(generation: string, type: 'patient' | 'session', originId: string): Promise<string> {
+  const text = JSON.stringify(['kinotest/import/v1', generation, type, originId])
   const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).slice(0, 16)
   b[6] = (b[6]! & 0x0f) | 0x80 // UUID version 8 (custom)
   b[8] = (b[8]! & 0x3f) | 0x80
@@ -111,7 +112,7 @@ export type ImportResult = { patients: number; sessions: number; skippedPatients
 /** Adds what is missing; what the account already has is never changed. */
 export async function importPatients(
   patients: TransferPatient[],
-  userId: string,
+  generation: string,
   store: ImportStore,
   onProgress: (done: number) => void = () => {},
 ): Promise<ImportResult> {
@@ -119,7 +120,7 @@ export async function importPatients(
   const known = new Set(await store.patientIds())
   let done = 0
   for (const p of patients) {
-    const newId = await importedId(userId, 'patient', p.id)
+    const newId = await importedId(generation, 'patient', p.id)
     const id = known.has(p.id) ? p.id : newId
     const exists = known.has(id)
     if (exists) result.skippedPatients += 1
@@ -131,7 +132,7 @@ export async function importPatients(
     const knownSessions = new Set(exists ? await store.sessionIds(id) : [])
     // The file goes newest first: added in reverse, so sessions of the same day keep their order.
     for (const s of [...p.sessions].reverse()) {
-      const sid = await importedId(userId, 'session', s.id)
+      const sid = await importedId(generation, 'session', s.id)
       if (knownSessions.has(s.id) || knownSessions.has(sid)) result.skippedSessions += 1
       else {
         await store.addSession(id, sid, s)

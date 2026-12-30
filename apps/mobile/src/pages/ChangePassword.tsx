@@ -30,6 +30,7 @@ function ChangePasswordContent() {
   const router = useIonRouter()
   // The raw master key between checking who asks and the new password: only in memory, wiped as soon as possible.
   const raw = useRef<Bytes | null>(null)
+  const generation = useRef('')
   const gone = useRef(false)
   useEffect(() => {
     gone.current = false
@@ -46,12 +47,13 @@ function ChangePasswordContent() {
     const bytes = await (mode === 'passphrase' ? openWithPassphrase(state, value) : openWithRecoveryKey(state, value))
     if (gone.current) return wipe(bytes) // locked or left meanwhile
     raw.current = bytes
+    generation.current = state.generation
     setChecked(true)
   }
 
   const save = async (passphrase: string) => {
     if (!raw.current) throw new Error('Sen chave')
-    await putWrap(await passphraseWrap(raw.current, passphrase))
+    await putWrap({ generation: generation.current }, await passphraseWrap(raw.current, passphrase))
     void presentToast({ message: 'Contrasinal cambiado.', duration: 3000 })
     router.push('/patients', 'back')
   }

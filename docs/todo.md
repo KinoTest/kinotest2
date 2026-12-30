@@ -3,8 +3,8 @@
 Só tarefas pendentes. Ao rematar unha, bórrase de aquí e, se deixa unha decisión relevante, anótase en
 `docs/decisions.md`.
 
-**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é poder empezar de novo cunha copia
-tras perder as claves.
+**En curso:** o cifrado de extremo a extremo (sección «Cifrado»); o seguinte proposto é a comprobación periódica do
+código de recuperación.
 
 **Despois:** a app do terapeuta publícase só como web (as apps móbiles quedan postergadas, 21-12-2026).
 Primeiro a PWA, fase 1, e o login nunha PWA instalada (sección «PWA»); en paralelo, refacer o plan de merca para a
@@ -73,14 +73,6 @@ esta sección.
   palabra de confirmación).
 - [ ] API: para cambiar ou borrar copias envoltas (`PUT/DELETE /api/me/vault/wraps`), esixir unha proba de que se ten
   a chave mestra (por exemplo, unha sinatura cunha chave derivada dela e a pública gardada no servidor).
-- [ ] App: quen perda o contrasinal e o código pero conserve o correo non pode importar a súa copia na mesma conta: o
-  cifrado só se configura unha vez. Precisa «empezar de novo» (borra os datos que xa ninguén pode abrir e volve
-  configurar), con confirmación clara. Ata entón, só pode importala noutra conta. Antes de ter usuarios reais. Acordado:
-  - botón «Tampouco teño o código» na pantalla do código de recuperación; convidar a tomar o tempo preciso para buscar o
-    código ou un dispositivo cos datos aínda abertos (e exportalos alí), e deixar comprobar a copia antes de seguir;
-  - confirmar cunha palabra e unha ligazón ao correo; aviso por correo ao rematar;
-  - os datos vellos quedan apartados e cifrados 30 días, recuperables co contrasinal ou o código vellos;
-  - rexeitar o que envíe un dispositivo que siga coa chave vella.
 - [ ] App: comprobación periódica do código de recuperación e xerar un código novo (fase 2 do plan).
 - [ ] Railway: engadir `/packages/crypto/**` e `/packages/ui/**` aos *Watch Paths* da app, e `/packages/ui/**` aos do
   panel (comprobar no panel de Railway): se non, un cambio só neses paquetes non os desprega.

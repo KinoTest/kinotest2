@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { prisma } from '../src/db.ts'
+import { outbox } from '../src/mail/memory.ts'
+import { vaultRepository } from '../src/vault/repository.ts'
 import { api, login } from './helpers.ts'
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` })
@@ -17,6 +19,18 @@ const prf = (ref: string) => ({ kind: 'prf', ref, wrapped: wrapped(ref) })
 
 const setup = (auth: Record<string, string>, wraps: object[] = [passphrase, recovery]) =>
   api().post('/api/me/vault/setup').set(auth).send({ wraps, quizVersion: 1 })
+
+/** The same headers plus the generation of the current vault, as the app sends them. */
+const opened = async (auth: Record<string, string>) => ({
+  ...auth,
+  'X-Vault-Generation': (await api().get('/api/me/vault').set(auth).expect(200)).body.generation as string,
+})
+/** A therapist with the encryption already set up. */
+const withVault = async (n = 1) => {
+  const auth = await asTherapist(n)
+  await setup(auth).expect(201)
+  return opened(auth)
+}
 
 describe('vault: keys', () => {
   it('401 without token', async () => {
@@ -49,9 +63,10 @@ describe('vault: keys', () => {
   })
 
   it('adds and replaces copies; a new recovery key counts as checked', async () => {
-    const auth = await asTherapist()
-    await api().put('/api/me/vault/wraps').set(auth).send(prf('c1')).expect(409) // no vault yet
-    await setup(auth).expect(201)
+    const plain = await asTherapist()
+    await api().put('/api/me/vault/wraps').set(plain).send(prf('c1')).expect(412) // no vault yet
+    await setup(plain).expect(201)
+    const auth = await opened(plain)
     await prisma.vault.updateMany({ data: { recoveryCheckedAt: new Date('2020-01-01') } })
     await api().put('/api/me/vault/wraps').set(auth).send(prf('c1')).expect(204)
     await api().put('/api/me/vault/wraps').set(auth).send({ ...recovery, wrapped: wrapped('new') }).expect(204)
@@ -62,8 +77,7 @@ describe('vault: keys', () => {
   })
 
   it('a copy can be removed only if a recovery key and a passphrase or passkey remain', async () => {
-    const auth = await asTherapist()
-    await setup(auth).expect(201)
+    const auth = await withVault()
     await api().delete('/api/me/vault/wraps/passphrase').set(auth).expect(409)
     await api().delete('/api/me/vault/wraps/recovery').set(auth).expect(409)
     await api().put('/api/me/vault/wraps').set(auth).send(prf('c1')).expect(204)
@@ -74,9 +88,10 @@ describe('vault: keys', () => {
   })
 
   it('recovery check updates the date', async () => {
-    const auth = await asTherapist()
-    await api().post('/api/me/vault/recovery-check').set(auth).expect(409)
-    await setup(auth).expect(201)
+    const plain = await asTherapist()
+    await api().post('/api/me/vault/recovery-check').set(plain).expect(412)
+    await setup(plain).expect(201)
+    const auth = await opened(plain)
     await prisma.vault.updateMany({ data: { recoveryCheckedAt: new Date('2020-01-01') } })
     await api().post('/api/me/vault/recovery-check').set(auth).expect(204)
     const { body } = await api().get('/api/me/vault').set(auth).expect(200)
@@ -93,7 +108,7 @@ describe('vault: keys', () => {
 
 describe('vault: patients', () => {
   it('create with an app id, read, update with version, delete', async () => {
-    const auth = await asTherapist()
+    const auth = await withVault()
     const id = randomUUID()
     const created = await api().post('/api/me/vault/patients').set(auth).send({ id, data: sealed('a') }).expect(201)
     expect(created.body).toMatchObject({ id, data: sealed('a'), version: 1 })
@@ -112,14 +127,14 @@ describe('vault: patients', () => {
   })
 
   it('rejects bad ids and data that is not an encrypted block', async () => {
-    const auth = await asTherapist()
+    const auth = await withVault()
     await api().post('/api/me/vault/patients').set(auth).send({ id: 'p1', data: sealed() }).expect(400)
     await api().post('/api/me/vault/patients').set(auth).send({ id: randomUUID(), data: '{"name":"Ana"}' }).expect(400)
   })
 
   it("another therapist's patient behaves as if it did not exist", async () => {
-    const t1 = await asTherapist(1)
-    const t2 = await asTherapist(2)
+    const t1 = await withVault(1)
+    const t2 = await withVault(2)
     const id = randomUUID()
     await api().post('/api/me/vault/patients').set(t1).send({ id, data: sealed() }).expect(201)
     expect((await api().get('/api/me/vault/patients').set(t2).expect(200)).body).toEqual([])
@@ -139,7 +154,7 @@ describe('vault: sessions', () => {
   const base = (patientId: string) => `/api/me/vault/patients/${patientId}/sessions`
 
   it('lists newest first, by date and then creation', async () => {
-    const auth = await asTherapist()
+    const auth = await withVault()
     const p = await newPatient(auth)
     const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()]
     await api().post(base(p)).set(auth).send({ id: a, date: '2026-11-01', data: sealed('a') }).expect(201)
@@ -151,7 +166,7 @@ describe('vault: sessions', () => {
   })
 
   it('updates data and date with version, and deletes', async () => {
-    const auth = await asTherapist()
+    const auth = await withVault()
     const p = await newPatient(auth)
     const id = randomUUID()
     await api().post(base(p)).set(auth).send({ id, date: '2026-11-01', data: sealed() }).expect(201)
@@ -164,8 +179,8 @@ describe('vault: sessions', () => {
   })
 
   it("sessions of another therapist's patient are out of reach", async () => {
-    const t1 = await asTherapist(1)
-    const t2 = await asTherapist(2)
+    const t1 = await withVault(1)
+    const t2 = await withVault(2)
     const p = await newPatient(t1)
     const id = randomUUID()
     await api().post(base(p)).set(t1).send({ id, date: '2026-11-01', data: sealed() }).expect(201)
@@ -177,7 +192,7 @@ describe('vault: sessions', () => {
   })
 
   it('deleting a patient deletes its sessions', async () => {
-    const auth = await asTherapist()
+    const auth = await withVault()
     const p = await newPatient(auth)
     await api().post(base(p)).set(auth).send({ id: randomUUID(), date: '2026-11-01', data: sealed() }).expect(201)
     await api().delete(`/api/me/vault/patients/${p}`).set(auth).expect(204)
@@ -185,7 +200,7 @@ describe('vault: sessions', () => {
   })
 
   it('takes a large encrypted session (notes and remedy copies)', async () => {
-    const auth = await asTherapist()
+    const auth = await withVault()
     const p = await newPatient(auth)
     const data = `r1.${b64(16)}.${b64(2_500_000)}`
     await api().post(base(p)).set(auth).send({ id: randomUUID(), date: '2026-11-01', data }).expect(201)
@@ -196,8 +211,8 @@ describe('vault: exports without a password', () => {
   const url = '/api/me/vault/plain-exports'
 
   it('records the reminder and the scope, and only for own patients', async () => {
-    const t1 = await asTherapist(1)
-    const t2 = await asTherapist(2)
+    const t1 = await withVault(1)
+    const t2 = await withVault(2)
     const id = randomUUID()
     await api().post('/api/me/vault/patients').set(t1).send({ id, data: sealed() }).expect(201)
     await api().post(url).send({ textVersion: 1 }).expect(401)
@@ -208,5 +223,106 @@ describe('vault: exports without a password', () => {
     await api().delete(`/api/me/vault/patients/${id}`).set(t1).expect(204)
     const rows = await prisma.plainExport.findMany({ orderBy: { createdAt: 'asc' } })
     expect(rows.map((r) => r.patientId)).toEqual([id, null]) // outlives the patient
+  })
+})
+
+describe('vault: starting over', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const patients = '/api/me/vault/patients'
+  const confirm = (token: string) => api().post('/api/vault-reset/confirm').send({ token })
+  const askLink = async (auth: Record<string, string>) => {
+    await api().post('/api/me/vault/reset').set(auth).expect(202)
+    return /vault\/reset\?token=([\w-]+)/.exec(outbox.at(-1)!.text)![1]!
+  }
+  const addPatient = async (auth: Record<string, string>) => {
+    const id = randomUUID()
+    await api().post(patients).set(auth).send({ id, data: sealed('old') }).expect(201)
+    await api().post(`${patients}/${id}/sessions`).set(auth).send({ id: randomUUID(), date: '2026-11-01', data: sealed('s') }).expect(201)
+    return id
+  }
+
+  it('needs a session to ask and the link to do it; the link works once', async () => {
+    await api().post('/api/me/vault/reset').expect(401)
+    const plain = await asTherapist()
+    await api().post('/api/me/vault/reset').set(plain).expect(409) // nothing set up
+    const auth = await withVault()
+    const token = await askLink(auth)
+    expect((await api().get('/api/me/vault').set(auth)).body.setup).toBe(true) // asking changes nothing
+    await confirm('x'.repeat(43)).expect(401)
+    await api().post('/api/auth/verify').send({ token }).expect(401) // not a link to sign in
+    expect((await confirm(token).expect(200)).body).toEqual({ archived: false })
+    expect(outbox.at(-1)!.subject).toContain('Empezaches de novo')
+    expect((await api().get('/api/me/vault').set(auth)).body).toEqual({ setup: false })
+    await confirm(token).expect(401)
+  })
+
+  it('sets the old data aside, readable only by its therapist and only until it expires', async () => {
+    const auth = await withVault()
+    const other = await withVault(2)
+    const id = await addPatient(auth)
+    const theirs = await addPatient(other)
+    await confirm(await askLink(auth)).expect(200)
+
+    await setup(auth).expect(201)
+    const fresh = await opened(auth)
+    expect(fresh['X-Vault-Generation']).not.toBe(auth['X-Vault-Generation'])
+    expect((await api().get(patients).set(fresh).expect(200)).body).toEqual([])
+    await api().get(`${patients}/${id}`).set(fresh).expect(404)
+    expect((await api().get(patients).set(other).expect(200)).body).toEqual([expect.objectContaining({ id: theirs })])
+
+    const { archives } = (await api().get('/api/me/vault').set(fresh)).body
+    expect(archives).toHaveLength(1)
+    expect(archives[0].wraps).toEqual([
+      expect.objectContaining({ kind: 'passphrase', wrapped: wrapped('p'), salt: b64(22), params: argon }),
+      expect.objectContaining({ kind: 'recovery', wrapped: wrapped('r') }),
+    ])
+    const days = (new Date(archives[0].expiresAt).getTime() - Date.now()) / DAY
+    expect(days).toBeGreaterThan(29.9)
+    const url = `/api/me/vault/archives/${archives[0].id}/patients`
+    expect((await api().get(url).set(fresh).expect(200)).body).toEqual([expect.objectContaining({ id, data: sealed('old') })])
+    expect((await api().get(`${url}/${id}/sessions`).set(fresh).expect(200)).body).toHaveLength(1)
+    await api().get(url).set(other).expect(404)
+    expect((await api().get(`${url}/${id}/sessions`).set(other).expect(200)).body).toEqual([])
+
+    await vaultRepository.deleteExpired(new Date(), new Date())
+    expect(await prisma.vaultPatient.count({ where: { id } })).toBe(1)
+    await prisma.vaultArchive.updateMany({ data: { expiresAt: new Date(Date.now() - 1) } })
+    await api().get(url).set(fresh).expect(404)
+    await vaultRepository.deleteExpired(new Date(), new Date())
+    expect(await prisma.vaultPatient.count({ where: { id } })).toBe(0)
+    expect(await prisma.vaultSession.count({ where: { patientId: id } })).toBe(0)
+    expect(await prisma.vaultPatient.count({ where: { id: theirs } })).toBe(1)
+  })
+
+  it('refuses a device that still holds the old key', async () => {
+    const old = await withVault()
+    const id = await addPatient(old)
+    await confirm(await askLink(old)).expect(200)
+    const refused = async () => {
+      await api().get(patients).set(old).expect(412)
+      await api().post(patients).set(old).send({ id: randomUUID(), data: sealed() }).expect(412)
+      await api().put(`${patients}/${id}`).set(old).send({ data: sealed(), version: 1 }).expect(412)
+      await api().put('/api/me/vault/wraps').set(old).send(passphrase).expect(412)
+    }
+    await refused()
+    await setup(old).expect(201)
+    await refused()
+    const { 'X-Vault-Generation': _, ...without } = old
+    await api().get(patients).set(without).expect(412)
+  })
+
+  it('a link asked for before starting over does not touch the new data', async () => {
+    const auth = await withVault()
+    const [first, second] = [await askLink(auth), await askLink(auth)]
+    await confirm(first).expect(200)
+    await setup(auth).expect(201)
+    await confirm(second).expect(401)
+    expect((await api().get('/api/me/vault').set(auth)).body.setup).toBe(true)
+  })
+
+  it('limits how many links can be asked for', async () => {
+    const auth = await withVault()
+    for (let i = 0; i < 3; i++) await askLink(auth)
+    await api().post('/api/me/vault/reset').set(auth).expect(429)
   })
 })

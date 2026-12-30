@@ -21,10 +21,12 @@ type Props = {
   hasPassphrase: boolean
   /** Throws to show the error (CryptoError: wrong or mistyped). */
   onSubmit: (mode: VaultKeyMode, value: string) => Promise<void>
+  /** While asking for the recovery key, a button for whoever lost it too. */
+  onNoCode?: () => void
 }
 
 /** Asks for the password («contrasinal») or, if forgotten, the recovery key. Used to unlock and to change the password. */
-export default function VaultKeyForm({ title, text, label, submitLabel, hasPassphrase, onSubmit }: Props) {
+export default function VaultKeyForm({ title, text, label, submitLabel, hasPassphrase, onSubmit, onNoCode }: Props) {
   const [mode, setMode] = useState<VaultKeyMode>(hasPassphrase ? 'passphrase' : 'recovery')
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -86,6 +88,11 @@ export default function VaultKeyForm({ title, text, label, submitLabel, hasPassp
             Volver ao contrasinal
           </IonButton>
         )
+      )}
+      {!byPassphrase && onNoCode && (
+        <IonButton fill="clear" expand="block" color="medium" disabled={busy} onClick={onNoCode}>
+          Tampouco teño o código
+        </IonButton>
       )}
     </form>
   )

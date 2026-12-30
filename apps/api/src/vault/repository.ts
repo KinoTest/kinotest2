@@ -30,6 +30,13 @@ const wrapRow = (userId: string, w: WrapData) => ({
 /** A unique-constraint violation (an id or a vault that already exists). */
 export const isConflict = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
 
+/** Holds the vault until the transaction ends, so it cannot be reset meanwhile. False if `generation` is not the current one. */
+async function holdVault(tx: Prisma.TransactionClient, userId: string, generation: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<unknown[]>`
+    SELECT 1 FROM "Vault" WHERE "userId" = ${userId} AND "generation" = ${generation} FOR SHARE`
+  return rows.length > 0
+}
+
 /** Result of a change guarded by `version`: missing (404), changed meanwhile (409, with the current version) or done. */
 export type Versioned<T> = { status: 'missing' } | { status: 'conflict'; version: number } | { status: 'ok'; value: T }
 
@@ -52,9 +59,16 @@ export const vaultRepository = {
     })
   },
 
-  /** Adds a wrapped copy or replaces the one of the same kind and ref. A new recovery key counts as checked. */
-  putWrap: (userId: string, w: WrapData) =>
+  isCurrent: async (userId: string, generation: string) =>
+    (await prisma.vault.count({ where: { userId, generation } })) > 0,
+
+  /**
+   * Adds a wrapped copy or replaces the one of the same kind and ref. A new recovery key counts as checked.
+   * False if the vault is no longer the one of `generation`.
+   */
+  putWrap: (userId: string, generation: string, w: WrapData) =>
     prisma.$transaction(async (tx) => {
+      if (!(await holdVault(tx, userId, generation))) return false
       const row = wrapRow(userId, w)
       await tx.keyWrap.upsert({
         where: { userId_kind_ref: { userId, kind: w.kind, ref: w.ref } },
@@ -62,6 +76,7 @@ export const vaultRepository = {
         update: { wrapped: row.wrapped, salt: row.salt, params: row.params },
       })
       if (w.kind === 'recovery') await tx.vault.update({ where: { userId }, data: { recoveryCheckedAt: new Date() } })
+      return true
     }),
 
   listWraps: (userId: string) => prisma.keyWrap.findMany({ where: { userId }, select: { kind: true, ref: true } }),
@@ -79,6 +94,82 @@ export const vaultRepository = {
   recordPlainExport: (userId: string, textVersion: number, patientId?: string) =>
     prisma.plainExport.create({ data: { userId, textVersion, patientId: patientId ?? null } }),
 
+  // --- Starting over ---
+  countRecentResetTokens: (userId: string, since: Date) =>
+    prisma.vaultResetToken.count({ where: { userId, createdAt: { gte: since } } }),
+
+  createResetToken: (data: { tokenHash: string; userId: string; generation: string; expiresAt: Date }) =>
+    prisma.vaultResetToken.create({ data }),
+
+  /**
+   * Uses the link and leaves the therapist without a vault, ready for a new setup. The patients, still encrypted, are
+   * set aside with the wrapped copies of their key until `archiveUntil`. Null if the link is not valid.
+   */
+  reset: (tokenHash: string, now: Date, archiveUntil: Date) =>
+    prisma.$transaction(async (tx) => {
+      const { count } = await tx.vaultResetToken.updateMany({
+        where: { tokenHash, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      })
+      if (!count) return null
+      const { userId, generation, user } = await tx.vaultResetToken.findUniqueOrThrow({
+        where: { tokenHash },
+        select: { userId: true, generation: true, user: { select: { email: true } } },
+      })
+      // Locks the row: whoever is adding a patient (holdVault) finishes first, and nobody can add one afterwards.
+      const vault = await tx.$queryRaw<unknown[]>`
+        SELECT 1 FROM "Vault" WHERE "userId" = ${userId} AND "generation" = ${generation} FOR UPDATE`
+      if (vault.length === 0) return null
+      const archived = (await tx.vaultPatient.count({ where: { therapistId: userId } })) > 0
+      if (archived) {
+        const wraps = await tx.keyWrap.findMany({ where: { userId }, select: wrapSelect, orderBy: { createdAt: 'asc' } })
+        const { id } = await tx.vaultArchive.create({
+          data: {
+            userId,
+            archivedAt: now,
+            expiresAt: archiveUntil,
+            wraps: wraps.map((w) => ({ ...w, createdAt: w.createdAt.toISOString() })),
+          },
+        })
+        await tx.vaultPatient.updateMany({ where: { therapistId: userId }, data: { therapistId: null, archiveId: id } })
+      }
+      await tx.vault.delete({ where: { userId } })
+      return { email: user.email, archived }
+    }),
+
+  listArchives: (userId: string, now: Date) =>
+    prisma.vaultArchive.findMany({
+      where: { userId, expiresAt: { gt: now } },
+      select: { id: true, archivedAt: true, expiresAt: true, wraps: true },
+      orderBy: { archivedAt: 'desc' },
+    }),
+
+  /** Null if there is no such archive (or it expired). */
+  async archivedPatients(userId: string, archiveId: string, now: Date) {
+    const where = { id: archiveId, userId, expiresAt: { gt: now } }
+    const archive = await prisma.vaultArchive.findFirst({
+      where,
+      select: { patients: { select: recordSelect, orderBy: { createdAt: 'asc' } } },
+    })
+    return archive && archive.patients
+  },
+
+  async archivedSessions(userId: string, archiveId: string, patientId: string, now: Date) {
+    const rows = await prisma.vaultSession.findMany({
+      where: { patientId, patient: { archive: { id: archiveId, userId, expiresAt: { gt: now } } } },
+      select: sessionSelect,
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    })
+    return rows.map(sessionDto)
+  },
+
+  /** Expired archives (with their patients and sessions) and links that expired before `tokensBefore`. */
+  async deleteExpired(now: Date, tokensBefore: Date) {
+    const archives = await prisma.vaultArchive.deleteMany({ where: { expiresAt: { lte: now } } })
+    const tokens = await prisma.vaultResetToken.deleteMany({ where: { expiresAt: { lt: tokensBefore } } })
+    return { archives: archives.count, tokens: tokens.count }
+  },
+
   // --- Patients ---
   listPatients: (therapistId: string) =>
     prisma.vaultPatient.findMany({ where: { therapistId }, select: recordSelect, orderBy: { createdAt: 'asc' } }),
@@ -86,9 +177,13 @@ export const vaultRepository = {
   getPatient: (therapistId: string, id: string) =>
     prisma.vaultPatient.findFirst({ where: { id, therapistId }, select: recordSelect }),
 
-  /** Throws a conflict (isConflict) if the id is taken. */
-  createPatient: (therapistId: string, id: string, data: string) =>
-    prisma.vaultPatient.create({ data: { id, therapistId, data }, select: recordSelect }),
+  /** Null if the vault is no longer the one of `generation`; throws a conflict (isConflict) if the id is taken. */
+  createPatient: (therapistId: string, generation: string, id: string, data: string) =>
+    prisma.$transaction(async (tx) =>
+      (await holdVault(tx, therapistId, generation))
+        ? tx.vaultPatient.create({ data: { id, therapistId, data }, select: recordSelect })
+        : null,
+    ),
 
   async updatePatient(therapistId: string, id: string, data: string, version: number): Promise<Versioned<unknown>> {
     const { count } = await prisma.vaultPatient.updateMany({

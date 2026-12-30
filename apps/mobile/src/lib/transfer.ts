@@ -1,10 +1,12 @@
-import { encryptExport } from '@kinotest/crypto'
-import type { PlainExportInput } from '@kinotest/shared'
+import { encryptExport, type MasterKey } from '@kinotest/crypto'
+import type { EncryptedPatient, EncryptedSession, PlainExportInput } from '@kinotest/shared'
 import { downloadText } from './download.ts'
 import { apiJson } from './http.ts'
 import { addPatient, patientIds, readPatients } from './patients.ts'
+import { openPatient, openRows, openSession } from './records.ts'
 import { addSession, readSessions, sessionIds } from './sessions.ts'
 import { importPatients, toExportText, type ImportResult, type TransferPatient } from './transferFile.ts'
+import { vaultJson } from './vaultHttp.ts'
 import { getMasterKey, keepUnlocked, requireMasterKey } from './vaultKey.ts'
 
 /** Version of the reminder shown before exporting without a password (pages/Transfer.tsx): raise it if it changes. */
@@ -14,8 +16,8 @@ export const PLAIN_TEXT_VERSION = 1
 const CONFIRM_WORDS = ['exportar', 'gardar', 'continuar', 'entendo', 'acepto']
 export const confirmWord = (): string => CONFIRM_WORDS[Math.floor(Math.random() * CONFIRM_WORDS.length)]!
 
-const recordPlainExport = (body: PlainExportInput): Promise<void> =>
-  apiJson<void>('/api/me/vault/plain-exports', { method: 'POST', body })
+const recordPlainExport = async (body: PlainExportInput): Promise<void> =>
+  vaultJson<void>(requireMasterKey(), '/plain-exports', { method: 'POST', body })
 
 /** The data was locked (or the account changed) halfway: nothing else may be read or written with that key. */
 const stillUnlocked = (key: unknown) => {
@@ -23,8 +25,10 @@ const stillUnlocked = (key: unknown) => {
   keepUnlocked()
 }
 
+export type ReadResult = { patients: TransferPatient[]; unreadable: number }
+
 /** Everything in the account, or one patient. `unreadable`: damaged records, which the file cannot carry. */
-async function readAccount(patientId?: string): Promise<{ patients: TransferPatient[]; unreadable: number }> {
+async function readAccount(patientId?: string): Promise<ReadResult> {
   const key = requireMasterKey()
   const all = await readPatients(key)
   let unreadable = patientId ? 0 : all.unreadable
@@ -46,6 +50,28 @@ async function readAccount(patientId?: string): Promise<{ patients: TransferPati
   return { patients, unreadable }
 }
 
+/** What was set aside when starting over, opened with its old key (it is imported like a file). */
+export async function readArchive(archiveId: string, oldKey: MasterKey): Promise<ReadResult> {
+  const base = `/api/me/vault/archives/${encodeURIComponent(archiveId)}/patients`
+  const all = await openRows(await apiJson<EncryptedPatient[]>(base), async (row) => ({
+    id: row.id,
+    ...(await openPatient(oldKey, row.id, row.data)),
+  }))
+  let unreadable = all.unreadable
+  const patients: TransferPatient[] = []
+  for (const { id, name, notes } of all.items) {
+    keepUnlocked()
+    const rows = await apiJson<EncryptedSession[]>(`${base}/${encodeURIComponent(id)}/sessions`)
+    const sessions = await openRows(rows, async (row) => {
+      const record = await openSession(oldKey, row.id, row.data)
+      return { id: row.id, date: row.date, notes: record.notes, remedies: record.remedies }
+    })
+    unreadable += sessions.unreadable
+    patients.push({ id, name, notes, sessions: sessions.items })
+  }
+  return { patients, unreadable }
+}
+
 const today = () => new Date().toLocaleDateString('sv') // YYYY-MM-DD, local
 
 /** The whole account, encrypted with a password of its own. Returns how many damaged records were left out. */
@@ -64,20 +90,19 @@ export async function exportPlain(patientId?: string): Promise<number> {
   return unreadable
 }
 
-export const hasPatients = async (): Promise<boolean> => (await patientIds()).length > 0
+export const hasPatients = async (): Promise<boolean> => (await patientIds(requireMasterKey())).length > 0
 
 export function importIntoAccount(
   patients: TransferPatient[],
-  userId: string,
   onProgress: (done: number) => void,
 ): Promise<ImportResult> {
   const key = requireMasterKey()
   return importPatients(
     patients,
-    userId,
+    key.generation,
     {
-      patientIds,
-      sessionIds,
+      patientIds: () => patientIds(key),
+      sessionIds: (patientId) => sessionIds(key, patientId),
       addPatient: async (id, p) => {
         stillUnlocked(key)
         await addPatient(key, id, p)
