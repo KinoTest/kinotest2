@@ -15,7 +15,7 @@ Faise **antes de ter usuarios reais**: agora non hai datos que migrar (só os de
 - Protexe das fugas da BD e das copias do servidor, de quen accede á BD, e de quen leva unha copia do disco do
   dispositivo ou das súas copias de seguridade (Time Machine, Historial de ficheiros, etc.).
 - **Non** protexe dun XSS nin dunha extensión maliciosa (corren dentro da app), nin de quen controle o despregue do
-  frontend: un JavaScript manipulado podería ler as chaves. Mitigacións: CSP, SRI, aviso de versión nova no service
+  frontend: un JavaScript manipulado podería ler as chaves. Mitigacións: CSP, aviso de versión nova no service
   worker (as versións non cambian soas) e poucas persoas con permiso para despregar.
 - O límite de intentos dun PIN que só aplica a app non protexe dunha copia do disco (o atacante proba sen a app): ver
   «PIN».
@@ -188,7 +188,14 @@ outro ou un teléfono non obriga a cifrar nada de novo. Ao facelo:
    configuración (preguntas, frase de paso e código de recuperación), desbloqueo e bloqueo por inactividade
    e entre pestanas (ver `docs/decisions.md`).
 5. Exportar e importar (4–5 días). **Feito**: `/patients/transfer` (ver `docs/decisions.md`).
-6. Passkey con PRF (3–4 días).
+6. Passkey con PRF (3–4 días). **Viable** (avaliada o 30-12-2026; probado `create` + `get` con PRF nun Chromium cun
+   autenticador virtual, falta en dispositivos reais):
+   - soporte segundo fontes de terceiros: iOS 18.4+, macOS 15+, Android con Google Password Manager e Windows 11
+     24H2/25H2 coa actualización de febreiro de 2026; Windows 10, non. Hai xestores que non dan PRF sen avisar;
+   - por iso é **opcional e engadida** ao contrasinal e ao código, nunca no seu lugar, e só se garda despois de que un
+     `get` devolva a chave e abra a copia envolta;
+   - a passkey queda ligada ao **dominio** (`rpId`): se a app cambia de dominio, as passkeys deixan de valer e hai que
+     crealas de novo (os datos non se perden).
 7. PIN coa parte do servidor e o segredo do dispositivo (3–4 días). **Postergada.**
 8. Sincronización offline de pacientes e sesións (PWA, 1 semana).
 9. Revisión externa da criptografía antes de lanzar.

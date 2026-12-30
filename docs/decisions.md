@@ -165,6 +165,7 @@ Decisións vixentes de deseño e infraestrutura. Actualizar cando cambie algo; o
 - Variables de entorno validadas con Zod en `apps/api/src/env.ts`. `.env.example` recolle todas, sen valores reais nin datos persoais.
 - O controlador de erros de `apps/api/src/app.ts` rexistra os 500 con `console.error` (sen iso non se ven nos logs de Railway).
 - `apps/api/generated/` (cliente de Prisma) está no `.gitignore`; `apps/api/prisma/migrations/` vai no repo.
+- **CSP** da app e do panel (`packages/shared/src/csp.ts`, `cspPlugin` nos dous `vite.config.ts`): un `<meta>` que se mete só no *build* (en desenvolvemento Vite precisa scripts en liña), porque as orixes saen de `VITE_API_URL` e `VITE_MEDIA_URL`. Só scripts propios; `'wasm-unsafe-eval'` por Argon2id (non permite `eval`); estilos en liña permitidos, que os precisan Ionic e Tiptap; peticións só á API e, no panel, ao R2 da conta (`VITE_UPLOAD_URL` só para un *build* local contra Garage). **Todo servizo externo novo hai que engadilo aí** ou o navegador bloquéao. Probada nun Chromium cos *builds*: login, configuración do cifrado, desbloqueo, descarga e editor sen violacións; script inserido, `eval`, peticións e imaxes alleas, bloqueados. **Sen SRI**: os scripts veñen do mesmo servidor ca `index.html`, e quen puidese cambialos cambiaría tamén o `integrity`.
 - Non se crean entornos `staging`/`production` en GitHub: o despregue vai por Railway, non por Actions.
 ## Tests
 - Integración (grosa) con Supertest sobre `app`, e unitarios só para lóxica pura.
