@@ -1,0 +1,32 @@
+---
+// Iconas co trazo do logotipo: o aro groso e un trazo que sae del pola dereita, arriba, como o brazo do «K».
+// Decorativas (aria-hidden): o texto do lado xa o di todo.
+interface Props {
+  tipo: 'marca' | 'historial' | 'chave';
+}
+
+const { tipo } = Astro.props;
+---
+<svg class="icono" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor"
+  stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="22" cy="26" r="16" />
+  {tipo === 'marca' && <path d="M14 26.5l5.5 5.5L37 13.5q3.5-3.5 7-2" />}
+  {tipo === 'historial' && <path d="M22 17v9l15-12.5q3.5-3 7-2" />}
+  {tipo === 'chave' && (
+    <>
+      <circle cx="22" cy="26" r="5" />
+      <path d="M33.5 14.5L44 4M39.5 8.5l3.5 3.5M36 12l2.5 2.5" />
+    </>
+  )}
+</svg>
+
+<style>
+  .icono {
+    display: block;
+    width: var(--e-12);
+    height: var(--e-12);
+    margin-bottom: var(--e-4);
+    color: var(--c-acento);
+    overflow: visible;
+  }
+</style>

@@ -40,6 +40,22 @@ web (sección «Merca»). Empezar nunha rama nova desde `origin/develop`.
 - [ ] Zoom co dedo no visor de imaxes e fragmento da descrición nos resultados da busca. Quitar a puntuación que se
   mostra neles (`IonNote` en `apps/mobile/src/components/SearchResults.tsx`) cando o ranking se dea por bo.
 
+## Web pública (`apps/site`)
+- [ ] Datos do titular (persoa física ou sociedade) para o aviso legal e a privacidade, e confirmar o correo de
+  contacto (`CONTACT_EMAIL` en `apps/site/src/config.ts`). Revisión dos textos legais por un profesional.
+- [ ] Privacidade, parte do servizo: depende de «Datos de saúde» (base legal, seguridade, contrato de encargado
+  do tratamento, provedores e transferencias fóra da UE).
+- [ ] Condicións de uso do servizo, declaración de accesibilidade (WCAG 2.1 AA) e páxinas no pé.
+- [ ] Decidir se a app pasa de «pacientes» a «personas atendidas», como a web, para que digan o mesmo.
+- [ ] Revisar se as fotos (uniforme e camilla) dan unha imaxe sanitaria que contradí o aviso. Non usar fotos
+  onde a tableta mostre enfermidades ou patóxenos (`apps/site/src/assets/sesion-kinotest.png`).
+- [ ] Substituír a ilustración da tableta (`apps/site/src/components/TabletKinotest.astro`) por unha captura real
+  da app cun catálogo de exemplo publicable.
+- [ ] Testemuños auténticos de profesionais, cando os haxa (con permiso por escrito).
+- [ ] Validar a portada con profesionais reais antes de investir en publicidade.
+- [ ] Galego con i18n de Astro.
+- [ ] Buscar «Kinotest» na OEPM e na EUIPO antes de facer publicidade.
+
 ## PWA (`apps/mobile`)
 - [ ] Fase 1: `vite-plugin-pwa` (Workbox) co shell da app en caché, manifest (`lang: gl`, `display: standalone`,
   `start_url: /therapies`, iconas de 192 e 512 px e *maskable*), aviso de versión nova (`registerType: 'prompt'`) e

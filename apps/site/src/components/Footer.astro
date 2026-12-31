@@ -1,0 +1,72 @@
+---
+// Pé común: aviso sobre o alcance do servizo, ligazóns legais e copyright.
+import { DISCLAIMER } from '../config';
+---
+<footer>
+  <div class="contido">
+    <img class="logo" src="/logo.svg" alt="" />
+    <p class="aviso">{DISCLAIMER}</p>
+    <nav aria-label="Legal">
+      <a href="/aviso-legal">Aviso legal</a>
+      <a href="/privacidad">Privacidad</a>
+      <a href="/cookies">Cookies</a>
+    </nav>
+  </div>
+  <p class="copy">© {new Date().getFullYear()} Kinotest</p>
+</footer>
+
+<style>
+  footer {
+    padding-block: var(--e-12) var(--e-8);
+    padding-inline: var(--marxe);
+    border-top: 1px solid var(--liña);
+    background: var(--fondo-barra);
+    font-size: var(--t-pequeno);
+    line-height: 20px;
+    color: var(--tinta-tenue);
+  }
+
+  .contido {
+    display: grid;
+    gap: var(--e-6);
+    justify-items: center;
+    text-align: center;
+  }
+
+  /* Pantalla grande: logo | aviso | ligazóns */
+  @media (width >= 800px) {
+    .contido {
+      grid-template-columns: auto 1fr auto;
+      gap: var(--e-8);
+      align-items: center;
+      justify-items: start;
+      text-align: left;
+    }
+  }
+
+  .logo {
+    height: var(--e-10);
+    width: auto;
+  }
+
+  .aviso {
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--e-2) var(--e-6);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  .copy {
+    margin: var(--e-8) 0 0;
+    text-align: center;
+  }
+</style>

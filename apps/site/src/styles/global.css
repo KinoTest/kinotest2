@@ -1,0 +1,270 @@
+/* Estilos comúns da web pública. Os de cada compoñente van no seu <style>.
+   Retícula de 8px (4px como medio paso): espazos, tamaños, raios e alturas de liña usan estas variables.
+   Fontes aloxadas na propia web (paquetes @fontsource, importados en layouts/Base.astro): nada de Google Fonts.
+   Xerarquía tipográfica inspirada nas webs de grandes clínicas: títulos en Exo groso, texto en Open Sans,
+   botóns en pílula. Nada de etiquetas numeradas nin animacións de aparición. */
+
+:root {
+  /* Cores. --marca é a do logotipo: só para elementos interactivos e acentos, non para texto pequeno.
+     Os botóns con texto branco usan --marca-escura (contraste AA). */
+  --marfil: #f7f5ef;
+  --marca: #2ca089;
+  --marca-escura: #1e7666;
+  --bosque: #123d35;
+  --salvia: #dde8dd;
+  /* Camilla: o liño da camilla da foto da portada (#d9d1c6), aclarado e cun punto cálido:
+     oklch(91% 0.018 75). Une a sección coa foto. */
+  --camilla: #e9e0d4;
+  --tinta: #000;
+  --tinta-suave: #2b2b2b;
+  --tinta-tenue: #6b7773;
+  --liña: #e3e0d6;
+  --liña-escura: rgb(255 255 255 / 0.14);
+  /* Fondo de cabeceira e pé: marfil opaco, para que se vexa exactamente #f7f5ef */
+  --fondo-barra: var(--marfil);
+  /* Vermello: acento puntual (unha palabra do titular), nunca en botóns nin fondos */
+  --vermello: #a01d2d;
+  /* Paletas probadas (gárdanse para comparar) */
+  --perla: #e6e4df;
+  --petroleo: #145a66;
+  --petroleo-escuro: #0d3f48;
+  --mandarina: #d9660b;
+  /* Luxo: carbón, ouro vello e champán sobre marfil */
+  --carbon: #1c1b19;
+  --carbon-claro: #3a3834;
+  --ouro: #9c7a3c; /* 3,6:1 sobre marfil: só texto grande e iconas */
+  --champan: #ece3d2;
+
+  /* Papeis: a web usa estes. Para probar outra paleta, cambiar só estas catro liñas */
+  --c-principal: var(--carbon); /* botóns, ligazóns, foco */
+  --c-principal-hover: var(--carbon-claro);
+  --c-acento: var(--ouro); /* palabra do titular, iconas, horas */
+  --c-seccion: var(--champan); /* fondo da sección destacada */
+
+  /* Fontes */
+  --f-titulos: 'Exo Variable', system-ui, sans-serif;
+  --f-texto: 'Open Sans Variable', Arial, Helvetica, sans-serif;
+
+  /* Espazos: --e-N = N × 4px */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-6: 24px;
+  --e-8: 32px;
+  --e-10: 40px;
+  --e-12: 48px;
+  --e-16: 64px;
+  --e-20: 80px;
+  --e-24: 96px;
+  --e-32: 128px;
+
+  /* Separación entre seccións: 80px no móbil, 128px en pantalla grande */
+  --seccion: var(--e-20);
+
+  /* Raios */
+  --radio: 8px;
+  --radio-g: 12px;
+
+  /* Tipografía (tamaño / altura de liña) */
+  --t-pequeno: 0.875rem; /* 14px / 20px */
+  --t-base: 1rem; /* 16px / 24px */
+  --t-texto: 1.125rem; /* 18px / 28px: texto de lectura */
+  --t-medio: 1.25rem; /* 20px / 32px */
+
+  /* Ancho e marxe lateral */
+  --ancho: 1440px;
+  --gutter: var(--e-4);
+  /* Cabeceira e pé ocupan o mesmo ancho ca o <main>. O 100% resólvese onde se usa. */
+  --marxe: max(var(--gutter), (100% - var(--ancho)) / 2 + var(--gutter));
+
+  /* Movemento */
+  --duracion: 300ms;
+  --curva: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (width >= 600px) {
+  :root {
+    --gutter: var(--e-8);
+  }
+}
+
+@media (width >= 1024px) {
+  :root {
+    --gutter: var(--e-16);
+    --seccion: var(--e-32);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* A cabeceira é fixa (72px): que as ligazóns a #anclas non queden tapadas por ela */
+html {
+  scroll-padding-top: var(--e-24);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--f-texto);
+  font-size: var(--t-base);
+  line-height: 24px;
+  color: var(--tinta);
+  background: var(--marfil);
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1;
+}
+
+/* Contedor: o ancho máximo e a marxe lateral. As seccións a todo o ancho (fondos de cor) van fóra del. */
+.contedor {
+  width: 100%;
+  max-width: var(--ancho);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--f-titulos);
+  font-weight: 700;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+
+h3 {
+  margin: 0;
+  font-family: var(--f-titulos);
+  font-size: var(--t-base);
+  line-height: 24px;
+  font-weight: 700;
+}
+
+em {
+  font-style: normal;
+}
+
+/* Énfase dentro do texto, en negra como as clínicas */
+strong {
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--c-principal);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-principal);
+  outline-offset: var(--e-1);
+}
+
+/* Botóns en pílula. 48px de alto (12 + 24 + 12) */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-3) var(--e-8);
+  border-radius: 999px;
+  font-family: var(--f-titulos);
+  font-size: var(--t-base);
+  line-height: 24px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background var(--duracion) var(--curva),
+    color var(--duracion) var(--curva),
+    box-shadow var(--duracion) var(--curva);
+}
+
+/* Principal: branco sobre --c-principal */
+.boton.principal {
+  background: var(--c-principal);
+  color: white;
+}
+
+.boton.principal:hover {
+  background: var(--c-principal-hover);
+}
+
+/* Secundario: só contorno (inset para non sumar altura) */
+.boton.secundario {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--tinta);
+  color: var(--tinta);
+}
+
+.boton.secundario:hover {
+  background: var(--tinta);
+  color: var(--marfil);
+}
+
+/* Sobre fondo escuro */
+.boton.claro {
+  background: var(--marfil);
+  color: var(--bosque);
+}
+
+.boton.claro:hover {
+  background: var(--salvia);
+}
+
+.boton.compacto {
+  padding: var(--e-2) var(--e-6);
+}
+
+/* Páxinas de texto (legais) */
+.texto-legal {
+  max-width: 72ch;
+  margin-inline: auto;
+  padding: var(--e-12) var(--gutter) var(--e-16);
+}
+
+.texto-legal h1 {
+  font-size: 2rem;
+  line-height: 40px;
+  margin-bottom: var(--e-6);
+}
+
+.texto-legal h2 {
+  font-size: var(--t-medio);
+  line-height: 32px;
+  margin: var(--e-8) 0 var(--e-2);
+}
+
+.texto-legal p,
+.texto-legal ul {
+  margin: 0 0 var(--e-4);
+}
+
+.borrador {
+  padding: var(--e-3) var(--e-4);
+  border-left: var(--e-1) solid #d97706;
+  background: #fffbeb;
+  font-size: var(--t-pequeno);
+  line-height: 20px;
+}

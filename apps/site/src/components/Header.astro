@@ -1,0 +1,80 @@
+---
+// Cabeceira fixa e discreta: marca, ligazóns ás seccións da portada e acceso á app.
+import { LOGIN_URL } from '../config';
+---
+<header>
+  <a class="marca" href="/">
+    <img class="logo" src="/logo.svg" alt="" />
+    <span>Kinotest</span>
+  </a>
+  <nav aria-label="Principal">
+    <a class="ligazon" href="/#como-funciona">Cómo funciona</a>
+    <a class="boton principal compacto" href={LOGIN_URL}>Entrar</a>
+  </nav>
+</header>
+
+<style>
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--e-4);
+    /* 72px de alto: 16 + 40 + 16 */
+    padding-block: var(--e-4);
+    padding-inline: var(--marxe);
+    border-bottom: 1px solid var(--liña);
+
+    /* Fixa arriba: o contido pasa por debaixo ao facer scroll */
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--fondo-barra);
+  }
+
+  .marca {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    color: var(--tinta);
+    font-family: var(--f-titulos);
+    font-weight: 700;
+    font-size: var(--t-medio);
+    line-height: 32px;
+    text-decoration: none;
+  }
+
+  .logo {
+    height: var(--e-8);
+    width: auto;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: var(--e-8);
+  }
+
+  /* As ligazóns ás seccións só en pantalla grande: no móbil queda só «Entrar» */
+  .ligazon {
+    display: none;
+    color: var(--tinta-suave);
+    font-size: var(--t-pequeno);
+    line-height: 20px;
+    text-decoration: none;
+    transition: color var(--duracion) var(--curva);
+  }
+
+  .ligazon:hover {
+    color: var(--tinta);
+  }
+
+  @media (width >= 800px) {
+    .logo {
+      height: var(--e-10);
+    }
+
+    .ligazon {
+      display: inline;
+    }
+  }
+</style>

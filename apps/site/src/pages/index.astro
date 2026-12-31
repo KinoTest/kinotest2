@@ -1,13 +1,442 @@
 ---
+// Portada. Guía de linguaxe (docs/decisions.md, «Web pública»): a web presenta o software, non as terapias.
+// Nada de curar, diagnosticar, resultados nin eficacia; non nomear terapias concretas; «persona» ou «ficha», non
+// «paciente»; só funcións que xa existen.
+// O copy segue o uso real da app: durante a atención, o terapeuta abre unha sesión nova e vai marcando no
+// catálogo as probas que fai; ao gardar, a sesión queda rexistrada coa data, as notas e unha copia do marcado.
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import TabletKinotest from '../components/TabletKinotest.astro';
+import IconoLogo from '../components/IconoLogo.astro';
+import { CONTACT_EMAIL, LOGIN_URL } from '../config';
+import cenital from '../assets/sesion-cenital.png';
+import lateral from '../assets/sesion-lateral.png';
+import primerPlano from '../assets/sesion-primer-plano.png';
+
+const pedirAcceso = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Quiero conocer Kinotest')}`;
+
+// Unha sesión calquera, como exemplo
+const sesion = [
+  {
+    hora: '9:55',
+    texto: 'Abres su ficha. Repasas tus notas y lo que marcaste en la última sesión.',
+  },
+  {
+    hora: '10:00',
+    texto: 'Empiezas una sesión nueva. La fecha de hoy ya está puesta.',
+  },
+  {
+    hora: '10:05',
+    texto: 'Haces las pruebas y las vas marcando en el catálogo, una a una, con un toque.',
+  },
+  {
+    hora: '10:50',
+    texto: 'Añades un par de notas y guardas. Lo que marcaste queda ordenado por catálogo y bloque.',
+  },
+];
 ---
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Kinotest</title>
-  </head>
-  <body>
-    <h1>Kinotest</h1>
-    <p>Public information about the service.</p>
-  </body>
-</html>
+<Base
+  title="Kinotest · Marca cada prueba mientras atiendes"
+  description="Kinotest abre tus catálogos junto a la camilla. Marcas cada prueba con un toque y la sesión queda registrada: fecha, notas y todo lo que marcaste."
+>
+  <!-- Portada a pantalla completa: a foto fúndese co fondo marfil por abaixo e, ao facer scroll,
+       vaise esvaecendo ata quedar como fondo. O texto vai sobre a zona xa fundida. -->
+  <section class="portada">
+    <Image
+      class="portada-foto"
+      src={cenital}
+      alt="Terapeuta junto a una persona tumbada en una camilla, con una tableta en la mesa auxiliar, vista desde arriba"
+      widths={[640, 1024, 1440, 1672]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <div class="hero contedor">
+      <h1>Marca cada prueba <em>mientras</em> atiendes.</h1>
+      <div class="hero-lateral">
+        <p class="lead">
+          Kinotest abre tus catálogos en la tablet, junto a la camilla. Tocas cada prueba que haces y, al
+          terminar, la sesión ya está registrada: fecha, notas y todo lo que marcaste.
+        </p>
+        <div class="acciones">
+          <a class="boton principal" href={LOGIN_URL}>Entrar</a>
+          <a class="ligazon" href={pedirAcceso}>¿No tienes cuenta? Escríbenos</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como-funciona" class="producto">
+    <div class="contedor reticula">
+      <div class="producto-tableta">
+        <TabletKinotest />
+      </div>
+      <div class="producto-texto">
+        <h2>Siempre sabes por dónde vas.</h2>
+        <p>
+          El catálogo se recorre por bloques, como un índice. Los bloques que ya has abierto cambian de color y
+          cada uno muestra cuántas pruebas llevas marcadas dentro. Arriba, el total de la sesión.
+        </p>
+        <p>
+          ¿Necesitas una concreta? Escribe parte del nombre, con tildes o sin ellas, y aparece. Si dudas, abres
+          su ficha con la descripción y las imágenes de referencia, y vuelves al mismo punto.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="contedor dia">
+    <h2>Una sesión cualquiera.</h2>
+    <Image
+      class="foto-dia"
+      src={primerPlano}
+      alt="Terapeuta sentada a los pies de la camilla, con la tableta en la mesa de al lado"
+      widths={[480, 800, 1200]}
+      sizes="(width < 1024px) 100vw, 800px"
+    />
+    <ol class="linea-tempo">
+      {sesion.map((m) => (
+        <li>
+          <time>{m.hora}</time>
+          <p>{m.texto}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="contedor garantias">
+    <div>
+      <IconoLogo tipo="marca" />
+      <h3>Lo que guardas no cambia.</h3>
+      <p>
+        Cada sesión conserva una copia de lo que marcaste. Aunque el catálogo se actualice o deje de estar
+        asignado, la sesión se sigue leyendo igual que el día que la guardaste.
+      </p>
+    </div>
+    <div>
+      <IconoLogo tipo="historial" />
+      <h3>Cada persona, con su historial.</h3>
+      <p>
+        En su ficha tienes tus notas y todas sus sesiones, de la más reciente a la más antigua. Abres
+        cualquiera y ves lo que marcaste, agrupado por catálogo y bloque.
+      </p>
+    </div>
+    <div>
+      <IconoLogo tipo="chave" />
+      <h3>Tus fichas son tuyas.</h3>
+      <p>
+        Las fichas y las sesiones solo están en tu cuenta. Ninguna otra cuenta tiene acceso a ellas, tampoco
+        la del equipo que prepara los catálogos.
+      </p>
+    </div>
+  </section>
+
+  <section class="contedor acceso">
+    <Image
+      class="foto-acceso"
+      src={lateral}
+      alt="Terapeuta sentada junto a la camilla en una sala luminosa, con una tableta al lado"
+      widths={[480, 800, 1200]}
+      sizes="(width < 1024px) 100vw, 640px"
+    />
+    <div class="acceso-texto">
+      <h2>Cómo se empieza.</h2>
+      <p>
+        Escríbenos a <a href={pedirAcceso}>{CONTACT_EMAIL}</a>. Creamos tu cuenta, te asignamos los catálogos
+        con los que trabajas y te llega una invitación al correo.
+      </p>
+      <p>
+        Para entrar solo necesitas ese correo: pides el enlace, lo abres y ya estás dentro. Sin contraseñas y
+        sin instalar nada: funciona en el navegador de la tablet, del móvil o del ordenador.
+      </p>
+      <p class="ya-tes">¿Ya tienes cuenta? <a href={LOGIN_URL}>Entra aquí</a>.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ---------- Garantías: tres ideas curtas, sen tarxetas ---------- */
+  .garantias {
+    display: grid;
+    gap: var(--e-8);
+    padding-bottom: var(--seccion);
+  }
+
+  .garantias h3 {
+    font-family: var(--f-titulos);
+    font-size: var(--t-medio);
+    line-height: 32px;
+    font-weight: 700;
+    margin-bottom: var(--e-2);
+  }
+
+  .garantias p {
+    color: var(--tinta-suave);
+  }
+
+  @media (width >= 800px) {
+    .garantias {
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--e-12);
+    }
+  }
+
+  h1 {
+    font-size: 2.5rem; /* 40px / 48px */
+    line-height: 48px;
+  }
+
+  h1 em {
+    color: var(--c-acento);
+  }
+
+  h2 {
+    font-size: 2rem; /* 32px / 40px */
+    line-height: 40px;
+    margin-bottom: var(--e-6);
+  }
+
+  p + p {
+    margin-top: var(--e-4);
+  }
+
+  /* ---------- Portada ---------- */
+  /* Ocupa a pantalla menos a cabeceira (72px); o texto queda abaixo */
+  /* Sen isolation: a foto (z-index: -1) ten que quedar no contexto raíz, detrás de todas as seccións */
+  .portada {
+    position: relative;
+    min-height: calc(100svh - 72px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  /* A foto cobre a portada e fúndese co marfil por abaixo (máscara), onde vai o texto */
+  .portada-foto {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mask-image: linear-gradient(to bottom, #000 20%, transparent 60%);
+  }
+
+  /* Ao facer scroll, a foto queda fixa detrás de todo e vaise esvaecendo ata ser só unha textura do fondo.
+     Só con CSS (scroll-driven animations). Sen soporte ou con movemento reducido, queda estática. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .portada-foto {
+        position: fixed;
+        animation: fundirse linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 80svh;
+      }
+    }
+  }
+
+  @keyframes fundirse {
+    to {
+      opacity: 0.1;
+      filter: blur(8px) saturate(0.4);
+      scale: 1.06;
+    }
+  }
+
+  .hero {
+    display: grid;
+    gap: var(--e-8);
+    padding-block: var(--e-12);
+  }
+
+  .lead {
+    font-size: var(--t-texto);
+    line-height: 28px;
+    color: var(--tinta-suave);
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-6);
+    margin-top: var(--e-8);
+  }
+
+  .ligazon {
+    color: var(--tinta);
+    text-underline-offset: var(--e-1);
+  }
+
+  /* ---------- Produto (sección destacada) ---------- */
+  .producto {
+    background: var(--c-seccion);
+    color: var(--tinta);
+    padding-block: var(--seccion);
+  }
+
+  .reticula {
+    display: grid;
+    gap: var(--e-12);
+    align-items: center;
+  }
+
+  .producto-texto p {
+    font-size: var(--t-texto);
+    line-height: 28px;
+    color: var(--tinta-suave);
+    max-width: 52ch;
+  }
+
+  /* ---------- Unha sesión ---------- */
+  .dia {
+    padding-block: var(--seccion);
+  }
+
+  .foto-dia {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radio);
+    margin-bottom: var(--e-8);
+  }
+
+  .linea-tempo {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 800px;
+  }
+
+  .linea-tempo li {
+    display: grid;
+    grid-template-columns: var(--e-16) 1fr;
+    gap: var(--e-6);
+    padding-block: var(--e-6);
+    border-top: 1px solid var(--liña);
+  }
+
+  .linea-tempo time {
+    font-variant-numeric: tabular-nums;
+    color: var(--c-acento);
+    font-weight: 600;
+  }
+
+  .linea-tempo p {
+    font-size: var(--t-texto);
+    line-height: 28px;
+  }
+
+  /* ---------- Acceso ---------- */
+  .acceso {
+    display: grid;
+    gap: var(--e-12);
+    align-items: center;
+    padding-bottom: var(--seccion);
+  }
+
+  .foto-acceso {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radio);
+  }
+
+  .acceso-texto p {
+    font-size: var(--t-texto);
+    line-height: 28px;
+    color: var(--tinta-suave);
+    max-width: 52ch;
+  }
+
+  .acceso-texto .ya-tes {
+    margin-top: var(--e-8);
+    color: var(--tinta);
+  }
+
+  /* ---------- Pantalla grande ---------- */
+  @media (width >= 1024px) {
+    h1 {
+      font-size: 4.5rem; /* 72px / 80px */
+      line-height: 80px;
+    }
+
+    h2 {
+      font-size: 2.5rem; /* 40px / 48px */
+      line-height: 48px;
+    }
+
+    /* Titular ancho á esquerda; texto e accións máis estreitos, á dereita e abaixo */
+    .hero {
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--e-6);
+      padding-block: var(--e-16);
+    }
+
+    .hero h1 {
+      grid-column: 1 / span 8;
+    }
+
+    .hero-lateral {
+      grid-column: 9 / span 4;
+      align-self: end;
+    }
+
+    /* En pantalla grande o texto ocupa menos alto: a foto vese máis antes de fundirse */
+    .portada-foto {
+      mask-image: linear-gradient(to bottom, #000 35%, transparent 80%);
+    }
+
+    .reticula {
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--e-6);
+    }
+
+    .producto-tableta {
+      grid-column: 1 / span 7;
+    }
+
+    .producto-texto {
+      grid-column: 9 / span 4;
+    }
+
+    .dia {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--e-6);
+    }
+
+    /* Título nunha liña a todo o ancho; debaixo, foto grande (7 columnas) e horas (5) */
+    .dia h2 {
+      grid-column: 1 / -1;
+      white-space: nowrap;
+      margin-bottom: var(--e-6);
+    }
+
+    .foto-dia {
+      grid-column: 1 / span 7;
+      margin-bottom: 0;
+    }
+
+    .linea-tempo {
+      grid-column: 8 / span 5;
+      align-self: center;
+      padding-left: var(--e-6);
+    }
+
+    .acceso {
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--e-6);
+    }
+
+    .foto-acceso {
+      grid-column: 1 / span 6;
+    }
+
+    .acceso-texto {
+      grid-column: 8 / span 5;
+    }
+  }
+</style>

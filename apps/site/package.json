@@ -12,6 +12,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.1"
+    "@fontsource-variable/exo": "^6.0.1",
+    "@fontsource-variable/open-sans": "^6.0.1",
+    "astro": "^7.5.1",
+    "sharp": "^0.35.6"
   }
 }

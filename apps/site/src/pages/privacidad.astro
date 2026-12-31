@@ -1,0 +1,66 @@
+---
+// BORRADOR. Bloqueado pola decisión sobre os datos de saúde (docs/todo.md, «App do terapeuta»): base legal,
+// cifrado, copias e EIPD. Non describir medidas de seguridade que aínda non existan.
+import Base from '../layouts/Base.astro';
+import { CONTACT_EMAIL } from '../config';
+---
+<Base title="Privacidad · Kinotest" description="Política de privacidad de Kinotest.">
+  <article class="texto-legal">
+    <p class="borrador">
+      Borrador: los datos entre [corchetes] y la parte del servicio están pendientes de decidir.
+    </p>
+
+    <h1>Política de privacidad</h1>
+
+    <h2>1. Responsable</h2>
+    <ul>
+      <li>Titular: [nombre o razón social]</li>
+      <li>NIF: [NIF]</li>
+      <li>Domicilio: [dirección]</li>
+      <li>Contacto: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
+    </ul>
+
+    <h2>2. Este sitio web</h2>
+    <p>
+      Este sitio web es informativo. No tiene formularios, no usa cookies y no incluye herramientas de
+      analítica. Las fuentes se cargan desde el propio sitio, sin servicios de terceros.
+    </p>
+    <p>
+      Si nos escribes por correo electrónico, usaremos tu dirección y lo que nos cuentes solo para
+      responderte. La base legal es tu consentimiento al escribirnos. Conservaremos el mensaje el tiempo
+      necesario para atender tu consulta.
+    </p>
+
+    <h2>3. El servicio para profesionales</h2>
+    <p>Cuando un profesional usa Kinotest hay dos tipos de datos:</p>
+    <ul>
+      <li>
+        <strong>Los de su cuenta</strong> (correo electrónico), para identificarlo y enviarle los enlaces de
+        acceso. Kinotest es el responsable de estos datos.
+      </li>
+      <li>
+        <strong>Los de las personas que atiende</strong> (fichas, notas y sesiones), que introduce el propio
+        profesional. El profesional es el responsable de esos datos y Kinotest los trata solo por cuenta
+        suya, como encargado del tratamiento (artículo 28 del RGPD).
+      </li>
+    </ul>
+    <p>[Pendiente: base legal, medidas de seguridad y contrato de encargado del tratamiento.]</p>
+
+    <h2>4. Proveedores</h2>
+    <p>
+      Para prestar el servicio usamos proveedores de alojamiento de la aplicación y de la base de datos, de
+      almacenamiento de imágenes y de envío de correo. [Pendiente: nombres, ubicación y, si las hay,
+      transferencias fuera de la Unión Europea.]
+    </p>
+
+    <h2>5. Derechos</h2>
+    <p>
+      Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad
+      escribiendo a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Si consideras que no se han
+      atendido correctamente, puedes reclamar ante la
+      <a href="https://www.aepd.es" rel="noopener">Agencia Española de Protección de Datos</a>.
+    </p>
+
+    <p><small>Última actualización: [fecha]</small></p>
+  </article>
+</Base>

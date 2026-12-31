@@ -1,0 +1,38 @@
+---
+// Layout común de todas as páxinas da web pública.
+// Uso: <Base title="…" description="…">contido</Base>
+// Fontes aloxadas na propia web (sen Google Fonts), coa xerarquía das webs de grandes clínicas: Exo groso nos
+// títulos e botóns, Open Sans no texto. Ambas con licenza libre (OFL). Ver docs/decisions.md, «Web pública».
+import '@fontsource-variable/exo';
+import '@fontsource-variable/open-sans';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Kinotest: tus catálogos de terapias y el registro de tus sesiones, en el navegador.',
+} = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <Header />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
